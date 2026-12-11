@@ -1,17 +1,34 @@
 <template>
   <div class="common-layout">
     <el-container>
-      <el-aside class="layout-aside" :width="isCollapse ? '64px' : '15%'">
+      <el-aside class="layout-aside" :width="isCollapse ? '65px' : '20%'">
         <Aside :is-collapse="isCollapse"></Aside>
       </el-aside>
       <el-container>
-        <el-header>
+        <el-header height="13%">
           <Header :is-collapse="isCollapse" @toggle="toggleCollapse"></Header>
         </el-header>
         <el-main class="layout-main">
-          <RouterView></RouterView>
+          <div class="layout-content">
+            <RouterView></RouterView>
+          </div>
+          <el-footer class="layout-footer">
+            <span>Copyright©2026Maker-chenliang</span>
+            <a class="footer-github" href="https://github.com/Maker-chenliang" target="_blank" rel="noopener noreferrer"
+              title="GitHub">
+              <el-image :src="github" style="width: 18px; height: 18px;">
+                <template #error>
+                  <el-icon>
+                    <Picture />
+                  </el-icon>
+                </template>
+              </el-image>
+            </a>
+          </el-footer>
         </el-main>
+
       </el-container>
+      <el-backtop target=".layout-main" :right="100" :bottom="100" :visibility-height="170" />
     </el-container>
   </div>
 </template>
@@ -19,7 +36,8 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import Aside from './aside.vue';
 import Header from './header.vue';
-
+import github from '@/assets/fronts/github.png'
+import { Picture } from '@element-plus/icons-vue'
 const isCollapse = ref(false)
 
 const toggleCollapse = () => {
@@ -45,7 +63,7 @@ onUnmounted(() => {
 })
 
 watch(screenWidth, (newVal) => {
-  isCollapse.value = newVal < 1000
+  isCollapse.value = newVal < 1100
 }, { immediate: true })
 
 
@@ -104,6 +122,33 @@ watch(screenWidth, (newVal) => {
    白色是 body 透上来的。换成页面灰底，home.vue 里那张白卡片才能浮出来 */
 .layout-main {
   background-color: var(--el-bg-color-page);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  height: 15px;
+  color: rgb(158, 153, 153);
+}
+
+.layout-content {
+  flex: 1;
+}
+
+
+.footer-github {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  text-decoration: none;
+  transition: opacity var(--el-transition-duration);
+}
+
+.footer-github:hover {
+  opacity: 0.7;
 }
 </style>

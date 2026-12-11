@@ -82,7 +82,7 @@ export function getApartmentById(id) {
 }
 /**
  * 保存或更新公寓信息
- * @param{Apartment} data
+ * @param {Apartment} data
  *
  */
 export function saveOrUpdateApartment(data) {

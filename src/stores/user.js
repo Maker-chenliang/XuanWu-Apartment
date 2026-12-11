@@ -7,6 +7,10 @@ export const useUserStore = defineStore('user', {
     token: '',
     userInfo: {},
   }),
+  getters: {
+    // 0 管理员 / 1 普通用户 / 3 超级管理员。
+    roleType: (state) => state.userInfo?.type,
+  },
   actions: {
     setToken(token) {
       this.token = token

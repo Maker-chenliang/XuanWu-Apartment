@@ -105,15 +105,8 @@ import {
 } from '@/api/apartment/apartment';
 import CommonTable from '@/components/commonTable.vue';
 import router from '@/router';
-// 新增和编辑走同一条路由，靠 id 有无区分：
-// 路由声明是 path: '/apartmentManagement/addOrEditApartment/:id?'
-// —— 末尾的 ? 让它变成可选参数，不传 params 也能匹配上，
-// 解析出来的路径就是 /apartmentManagement/addOrEditApartment，
-// 表单里 route.params.id 是 undefined，于是显示「新增公寓」
+import { listState } from '@/stores/listState';
 const add = () => router.push({ name: 'addOrEditApartment' })
-
-
-
 const changeRelease = (async (id, val) => {
   try {
     await updateApartmentReleaseStatus(id, val)
@@ -124,7 +117,7 @@ const changeRelease = (async (id, val) => {
   }
 })
 
-// 编辑：把这一行的 id 带上，表单里 route.params.id 有值 → 显示「编辑公寓」并回填数据
+
 const edit = (row) => router.push({ name: 'addOrEditApartment', params: { id: row.id } })
 const remove = ((row) => {
   ElMessageBox.confirm(
@@ -165,8 +158,14 @@ const tableData = ref([])
 const loading = ref(false)
 
 
+
+const isFiltered = ref(false)
+
+
 const filter = (() => {
-  loadTableData()
+  isFiltered.value = true
+  if (currentPage.value !== 1) currentPage.value = 1
+  else loadTableData()
 })
 
 
@@ -174,7 +173,9 @@ const reset = (() => {
   province.value = null
   city.value = null
   district.value = null
-  loadTableData()
+  isFiltered.value = false
+  if (currentPage.value !== 1) currentPage.value = 1
+  else loadTableData()
 })
 
 
@@ -190,9 +191,9 @@ async function loadTableData() {
     const res = await getApartmentList({
       pageNum: currentPage.value,
       pageSize: pageSize.value,
-      provinceId: province.value?.id,
-      cityId: city.value?.id,
-      districtId: district.value?.id,
+      provinceId: isFiltered.value ? province.value?.id : undefined,
+      cityId: isFiltered.value ? city.value?.id : undefined,
+      districtId: isFiltered.value ? district.value?.id : undefined,
     })
 
     tableData.value = res.data.records
@@ -259,22 +260,21 @@ watch(city, async (val) => {
 
 // 分页。total 是「总条数」——接口返回的全量条数，不是当前页的条数，
 const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(10)
+const currentPage = ref(listState.apartment.page)
+const pageSize = ref(listState.apartment.size)
 
 
-watch([currentPage, pageSize], async () => {
-  try {
-    const res = await getApartmentList({
-      pageNum: currentPage.value,
-      pageSize: pageSize.value,
-    })
-    tableData.value = res.data.records
-    total.value = res.data.total
-  } catch {
-    // 拦截器已经弹过提示了
-  }
+watch([currentPage, pageSize], async ([page, size]) => {
+  listState.apartment.page = page
+  listState.apartment.size = size
+  loadTableData()
 
+})
+
+// 点侧边栏会把 listState 里的页码重置成 1。
+// 如果点的正好是当前页，组件不会重建，这里负责把变化同步进来
+watch(() => listState.apartment.page, (page) => {
+  if (page !== currentPage.value) currentPage.value = page
 })
 
 </script>
@@ -295,7 +295,7 @@ watch([currentPage, pageSize], async () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 20px 100px;
+  gap: 20px 20px;
 }
 
 .top>span {
@@ -339,25 +339,5 @@ watch([currentPage, pageSize], async () => {
 
 .action-icon:hover {
   color: var(--el-color-primary);
-}
-
-/* el-table 的空状态外层是个 span，自带 width:50% 和 line-height:60px。
-   塞了 el-empty 之后，那个 60px 行高会被里面的文字继承，字距被撑得很开，
-   所以把这两条清掉，交给 el-empty 自己排版 */
-:deep(.el-table__empty-text) {
-  width: auto;
-  line-height: normal;
-}
-
-/* el-pagination 自带 display:flex 但没写 justify-content，默认靠左。
-   参考图里是靠右的，补一个就行 */
-.pagination {
-  justify-content: flex-end;
-}
-
-/* el-checkbox 默认 inline-block，不加这个会挤在一行 */
-.col-toggle {
-  display: block;
-  margin-right: 0;
 }
 </style>

@@ -96,19 +96,13 @@ import {
   getProvinceList,
   getCityList,
   listDistrictInfoByCityId,
-  updateApartmentReleaseStatus
+
 } from '@/api/apartment/apartment';
 import CommonTable from '@/components/commonTable.vue';
 import router from '@/router';
+import { listState } from '@/stores/listState';
 import { deleteRoomById, getApartmentListByDistrictId, getRoomList, updateRoomReleaseStatus } from '@/api/apartment/roomManagement';
-// 新增和编辑走同一条路由，靠 id 有无区分：
-// 路由声明是 path: '/apartmentManagement/addOrEditApartment/:id?'
-// —— 末尾的 ? 让它变成可选参数，不传 params 也能匹配上，
-// 解析出来的路径就是 /apartmentManagement/addOrEditApartment，
-// 表单里 route.params.id 是 undefined，于是显示「新增公寓」
-
 const add = () => router.push({ name: 'addOrEditRoom' })
-
 const changeRelease = (async (id, val) => {
   try {
     await updateRoomReleaseStatus(id, val)
@@ -161,8 +155,13 @@ const tableData = ref([])
 const loading = ref(false)
 
 
+const isFiltered = ref(false)
+
+
 const filter = (() => {
-  loadTableData()
+  isFiltered.value = true
+  if (currentPage.value !== 1) currentPage.value = 1
+  else loadTableData()
 })
 
 
@@ -171,7 +170,9 @@ const reset = (() => {
   city.value = null
   district.value = null
   apartment.value = null
-  loadTableData()
+  isFiltered.value = false
+  if (currentPage.value !== 1) currentPage.value = 1
+  else loadTableData()
 })
 
 
@@ -187,10 +188,10 @@ async function loadTableData() {
     const res = await getRoomList({
       pageNum: currentPage.value,
       pageSize: pageSize.value,
-      provinceId: province.value?.id,
-      cityId: city.value?.id,
-      districtId: district.value?.id,
-      apartmentId: apartment.value?.id
+      provinceId: isFiltered.value ? province.value?.id : undefined,
+      cityId: isFiltered.value ? city.value?.id : undefined,
+      districtId: isFiltered.value ? district.value?.id : undefined,
+      apartmentId: isFiltered.value ? apartment.value?.id : undefined
     })
 
     tableData.value = res.data.records
@@ -263,25 +264,22 @@ watch(district, async (val) => {
 })
 
 
-// 分页。total 是「总条数」——接口返回的全量条数，不是当前页的条数，
+
 const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(10)
+const currentPage = ref(listState.room.page)
+const pageSize = ref(listState.room.size)
 
 
-watch([currentPage, pageSize], async () => {
-  try {
-    const res = await getRoomList({
-      pageNum: currentPage.value,
-      pageSize: pageSize.value,
+watch([currentPage, pageSize], async ([page, size]) => {
+  listState.room.page = page
+  listState.room.size = size
+  loadTableData()
+})
 
-    })
-
-    tableData.value = res.data.records
-    total.value = res.data.total
-  } catch {
-    // 拦截器已经弹过提示了
-  }
+// 点侧边栏会把 listState 里的页码重置成 1。
+// 如果点的正好是当前页，组件不会重建，这里负责把变化同步进来
+watch(() => listState.room.page, (page) => {
+  if (page !== currentPage.value) currentPage.value = page
 })
 
 </script>
@@ -302,7 +300,7 @@ watch([currentPage, pageSize], async () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 20px 100px;
+  gap: 20px 20px;
 }
 
 .top>span {

@@ -1,18 +1,18 @@
 <template>
   <div class="aside-inner">
     <div class="logo-bar">
-      <el-image class="logo-img" :src="logoUrl" fit="contain">
+      <el-image class="logo-img" :src="logoUrl">
         <template #error>
           <el-icon class="logo-fallback">
             <Failed />
           </el-icon>
         </template>
       </el-image>
-      <span v-show="!isCollapse" class="logo-text">后台管理</span>
+      <span v-show="!isCollapse" class="logo-text">公寓数据管理平台</span>
     </div>
 
     <el-menu :router="true" :default-active="activeIndex" class="el-menu-vertical-demo" :collapse="isCollapse"
-      @open="handleOpen" @close="handleClose">
+      @open="handleOpen" @close="handleClose" @select="handleSelect" unique-opened>
 
       <el-menu-item index="/index">
         <el-icon>
@@ -49,7 +49,7 @@
           </template>
         </el-menu-item>
 
-        <el-menu-item index="2-3">
+        <el-menu-item index="/apartmentManagement/attributeManagement/attributeManagement">
           <el-icon>
             <Operation />
           </el-icon>
@@ -59,18 +59,64 @@
         </el-menu-item>
       </el-sub-menu>
 
-      <el-menu-item index="3" disabled>
+      <el-sub-menu index="3">
+        <template #title>
+          <el-icon>
+            <Notebook />
+          </el-icon>
+          <span>租赁管理</span>
+        </template>
+        <el-menu-item index="/leaseManagement/appointManagement">
+          <el-icon>
+            <Clock />
+          </el-icon>
+          <template #title>
+            <span>看房预约管理</span>
+          </template>
+        </el-menu-item>
+        <el-menu-item index="/leaseManagement/agreementManagement">
+          <el-icon>
+            <Document />
+          </el-icon>
+          <template #title>
+            <span>租约管理</span>
+          </template>
+        </el-menu-item>
+
+
+      </el-sub-menu>
+      <el-menu-item index="/customerManagement">
         <el-icon>
-          <document />
+          <User />
         </el-icon>
-        <template #title>Navigator Three</template>
+        <template #title>
+          <span>客户管理</span>
+        </template>
       </el-menu-item>
-      <el-menu-item index="4">
-        <el-icon>
-          <setting />
-        </el-icon>
-        <template #title>Navigator Four</template>
-      </el-menu-item>
+      <el-sub-menu v-if="canAccessStaff" index="5">
+        <template #title>
+          <el-icon>
+            <Setting />
+          </el-icon>
+          <span>系统管理</span>
+        </template>
+        <el-menu-item v-if="canAccessPost" index="/system/postManagement">
+          <el-icon>
+            <Postcard />
+          </el-icon>
+          <template #title>
+            <span>岗位管理</span>
+          </template>
+        </el-menu-item>
+        <el-menu-item index="/system/staffsManagement">
+          <el-icon>
+            <UserFilled />
+          </el-icon>
+          <template #title>
+            <span>员工管理</span>
+          </template>
+        </el-menu-item>
+      </el-sub-menu>
     </el-menu>
   </div>
 </template>
@@ -78,29 +124,37 @@
 <script setup>
 import {
   Document,
+  Notebook,
   Failed,
   HomeFilled,
-  House,
   Key,
-  Location,
-  Menu as IconMenu,
   OfficeBuilding,
   Operation,
+  Clock,
+  User,
   Setting,
+  Postcard,
+  UserFilled
 } from '@element-plus/icons-vue'
 import logoUrl from '@/assets/icons/logo3.png'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router';
-
+import { useRoute, useRouter } from 'vue-router';
+import { resetScrollPosition } from '@/router';
+import { resetListState } from '@/stores/listState';
+import { addHeaderTabs } from '@/stores/state';
+import { useUserStore } from '@/stores/user';
+import { ROLE } from '@/config/config';
+const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
-// 当前该点亮哪一项菜单。
-// 为什么不直接用 route.path：像编辑公寓这种二级页面根本不在菜单里，
-// 完整路径跟任何 index 都对不上，菜单会整块失去高亮、分组还会自动收起来。
-// 所以路由的 meta 里可以标一个 activeMenu，指明「这个页面属于哪一项菜单」，
-// 有标就用它，没标就退回完整路径。
-// route.meta 是响应式的（useRoute() 拿到的是响应式对象），
-// 外面套 computed，跳转时 default-active 才会跟着变
+const canAccessStaff = computed(() => {
+  const type = userStore.roleType
+  return type === ROLE.ADMIN || type === ROLE.SUPER_ADMIN
+})
+const canAccessPost = computed(() => userStore.roleType === ROLE.SUPER_ADMIN)
+
+// 当前该点亮哪一项菜单
 const activeIndex = computed(() => route.meta.activeMenu ?? route.path)
 
 defineProps({
@@ -109,6 +163,23 @@ defineProps({
     default: false,
   }
 })
+
+
+const handleSelect = (index) => {
+  resetScrollPosition(index)
+  resetListState(index)
+  // 点的是当前页时，手动回到顶部
+  if (index === route.path) {
+    document.querySelector('.layout-main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  // 把 path 解析成完整路由记录
+  const target = router.resolve(index)
+  addHeaderTabs({
+    topic: target.meta.title ?? index,
+    path: target.path,
+  })
+
+}
 
 const handleOpen = (key, keyPath) => {
   console.log(key, keyPath)
@@ -140,6 +211,7 @@ const handleClose = (key, keyPath) => {
   flex-direction: column;
   height: 100%;
 
+
 }
 
 /* 选中那一项的蓝底。为什么要写成这样：
@@ -166,16 +238,11 @@ const handleClose = (key, keyPath) => {
 
 }
 
-/* 折叠态 aside 是 64px，左右各 16px padding 后正好剩 32px，logo 居中 */
-.logo-img {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  /* 圆形。.logo-img 挂在 el-image 的根元素上，而 EP 的 .el-image 自带
-     overflow: hidden，所以这一个圆角就能把里面的 <img> 和 #error 插槽一起裁圆，
-     不用再去 :deep 内层的 .el-image__inner */
-  border-radius: 50%;
 
+.logo-img {
+  width: 50px;
+  height: 40px;
+  flex-shrink: 0;
 }
 
 .logo-fallback {

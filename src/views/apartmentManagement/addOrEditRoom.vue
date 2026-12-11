@@ -5,7 +5,22 @@
         {{ id != null ? "编辑房间" : "新增房间" }}
       </span>
     </div>
-    <el-form ref="formRef" class="body" :model="form" :rules="rules" label-width="auto" scroll-to-error>
+    <!-- 骨架屏：详情和各级下拉选项没就绪之前用占位块代替表单，避免露出「id 一闪变名字」的中间态 -->
+    <el-skeleton :loading="pageLoading" animated>
+      <template #template>
+        <div class="body">
+          <div v-for="i in 7" :key="i" class="skeleton-row">
+            <el-skeleton-item variant="text" style="width: 90px; height: 18px" />
+            <el-skeleton-item variant="rect" style="width: 320px; height: 32px; border-radius: 4px" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <el-skeleton-item variant="rect" style="width: 150px; height: 32px; border-radius: 4px" />
+          <el-skeleton-item variant="rect" style="width: 150px; height: 32px; margin-left: 12px; border-radius: 4px" />
+        </div>
+      </template>
+
+      <el-form ref="formRef" class="body edit-form" :model="form" :rules="rules" label-width="auto" scroll-to-error>
       <el-form-item label="房间号" prop="roomNumber">
         <el-input v-model="form.roomNumber" placeholder="请输入房间号" clearable />
       </el-form-item>
@@ -16,22 +31,22 @@
 
       <el-form-item label="所属公寓" prop="apartmentId">
         <div class="area-row">
-          <el-select v-model="form.apartmentInfo.provinceId" placeholder="请选择省份" style="width: 240px" clearable
+          <el-select v-model="form.apartmentInfo.provinceId" placeholder="请选择省份" clearable
             @change="onProvinceChange(form.apartmentInfo.provinceId)">
             <el-option v-for="item in optionsProvince" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
           <el-select v-model="form.apartmentInfo.cityId"
-            :disabled="form.apartmentInfo.provinceId != null ? false : true" placeholder="请选择城市" style="width: 240px"
+            :disabled="form.apartmentInfo.provinceId != null ? false : true" placeholder="请选择城市"
             clearable @change="onCityChange(form.apartmentInfo.cityId)">
             <el-option v-for="item in optionsCity" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
           <el-select v-model="form.apartmentInfo.districtId" :disabled="form.apartmentInfo.cityId == null"
-            placeholder="请选择地区" @change="onDistrictChange(form.apartmentInfo.districtId)" style="width: 240px"
+            placeholder="请选择地区" @change="onDistrictChange(form.apartmentInfo.districtId)"
             clearable>
             <el-option v-for="item in optionsArea" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
           <el-select v-model="form.apartmentId" :disabled="form.apartmentInfo.districtId == null" placeholder="请选择公寓"
-            style="width: 240px" clearable>
+            clearable>
             <el-option v-for="item in optionsApartment" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </div>
@@ -87,11 +102,12 @@
       </el-form-item>
 
 
-    </el-form>
-    <div class="form-actions">
-      <el-button style="width: 150px;" type="primary" :loading="submitting" @click="submit">保存</el-button>
-      <el-button style="width: 150px;" @click="goBack">取消</el-button>
-    </div>
+      </el-form>
+      <div class="form-actions">
+        <el-button style="width: 150px;" type="primary" :loading="submitting" @click="submit">保存</el-button>
+        <el-button style="width: 150px;" @click="goBack">取消</el-button>
+      </div>
+    </el-skeleton>
   </div>
 </template>
 <script setup>
@@ -135,7 +151,7 @@ const rules = reactive({
 const id = computed(() => route.params.id)
 const form = reactive({
   roomNumber: '',
-  rent: null,
+  rent: 0,
   apartmentId: null,
   isRelease: 0,
   apartmentInfo: {},
@@ -150,6 +166,8 @@ const form = reactive({
 
 const formRef = ref()
 const submitting = ref(false)
+// 编辑页要等详情 + 各级下拉选项都回来，加载期间显示骨架屏
+const pageLoading = ref(true)
 const uploadedUrls = new WeakMap()
 //看不懂
 async function submit() {
@@ -348,6 +366,10 @@ onMounted(async () => {
   catch {
     // 同上
   }
+  finally {
+    // 成功失败都要关，否则接口报错时页面永远停在骨架上
+    pageLoading.value = false
+  }
 }
 
 )
@@ -366,6 +388,7 @@ onMounted(async () => {
   padding: 14px 20px 14px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   box-sizing: border-box;
+  font-weight: bold
 }
 
 .body {
@@ -374,10 +397,12 @@ onMounted(async () => {
   max-width: 720px;
 }
 
-.area-row {
+/* 骨架行：左边标签、右边输入框，间距跟 el-form-item 的默认一致 */
+.skeleton-row {
   display: flex;
-  gap: 8px;
-  width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
 }
 
 .preview-img {

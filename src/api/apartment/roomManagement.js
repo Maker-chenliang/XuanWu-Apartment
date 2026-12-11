@@ -116,6 +116,15 @@ export function deleteRoomById(id) {
 }
 
 /**
+ * 根据公寓id查询房间列表（只返回已发布的房间）
+ * @param {number|string} id 公寓id，后端参数名就是 id
+ * @returns {Promise<{code:number, message:string, data:Array<{id:number, roomNumber:string, rent:number, apartmentId:number, isRelease:number}>}>}
+ */
+export function getRoomListByApartmentId(id) {
+  return request.get(`/admin/room/listBasicByApartmentId?id=${id}`)
+}
+
+/**
  * 根据区县id查公寓信息列表（筛选房间用）
  * @param {number|string} districtId
  */

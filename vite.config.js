@@ -56,7 +56,10 @@ export default defineConfig(({
     //   },
     // },
     server: {
-      host: 'localhost',
+      host: '0.0.0.0', // 允许局域网/穿透工具访问
+      allowedHosts: true, // 允许所有外部域名访问（Vite 3+ 需要，否则会报 403）
+      port: 5174,
+      strictPort: true,
       proxy: {
         '/admin': {
           target: env.VITE_APP_BASE_URL,

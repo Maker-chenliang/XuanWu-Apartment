@@ -1,15 +1,13 @@
 <template>
   <div class="top">
-    <el-image class="top-logo" :src="logoUrl" fit="contain">
-      <template #error>
-        <el-icon class="top-logo-fallback">
-          <Failed />
-        </el-icon>
-      </template>
-    </el-image>
+    <el-avatar :size="45" :src="user.avatarUrl">
+      <el-icon>
+        <UserFilled />
+      </el-icon>
+    </el-avatar>
 
     <div class="top-info">
-      <p class="top-greeting">{{ greeting }}，今天你也要开心哦</p>
+      <p class="top-greeting">{{ greeting }},{{ user.name }},今天你也要开心哦</p>
       <p class="top-time">{{ now }}</p>
     </div>
   </div>
@@ -20,8 +18,19 @@
 
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { Failed } from '@element-plus/icons-vue'
-import logoUrl from '@/assets/icons/logo3.png'
+
+import { getUserInfo } from '@/api/login/adminLoginManagement'
+
+const user = ref({})
+
+const getUser = (async () => {
+  try {
+    const res = await getUserInfo()
+    user.value = res.data
+  } catch {
+    // 拦截器已处理
+  }
+})
 
 const now = ref('')
 const greeting = ref('')
@@ -49,6 +58,7 @@ const tick = () => {
 onMounted(() => {
   tick()
   timer = setInterval(tick, 1000)
+  getUser()
 })
 
 onUnmounted(() => {
@@ -67,12 +77,7 @@ onUnmounted(() => {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
-.top-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
+
 
 .top-logo-fallback {
   font-size: 56px;

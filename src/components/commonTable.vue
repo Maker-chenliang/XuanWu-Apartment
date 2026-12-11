@@ -14,6 +14,7 @@
           <!-- el-table-column里有插槽时，它每次渲染都要造一个 { row: {}, column: {}, $index: -1 } 递给插槽，
           要通过scope.$index >= 0避免它进入插槽产生错误 -->
           <slot v-if="scope.$index >= 0" :name="col.slot" :row="scope.row" :index="scope.$index"></slot>
+          <!-- index是当前页的第几行，从0开始，第1行是0 -->
         </template>
       </el-table-column>
     </template>
@@ -64,7 +65,10 @@ const emit = defineEmits(['update:currentPage', 'update:pageSize'])
 }
 
 .el-pagination {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  row-gap: 8px;
   margin-top: 16px;
 }
 </style>

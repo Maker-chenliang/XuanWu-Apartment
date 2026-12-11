@@ -5,83 +5,97 @@
         {{ id != null ? "编辑公寓" : "新增公寓" }}
       </span>
     </div>
-    <el-form ref="formRef" class="body" :model="form" :rules="rules" label-width="auto" scroll-to-error>
-      <el-form-item label="公寓名称" prop="name">
-        <el-input v-model="form.name" placeholder="请输入公寓名称" clearable />
-      </el-form-item>
 
-      <el-form-item label="公寓介绍" prop="introduction">
-        <el-input v-model="form.introduction" type="textarea" :rows="4" placeholder="请输入公寓介绍" />
-      </el-form-item>
-
-      <el-form-item label="所属区域" prop="districtId">
-        <div class="area-row">
-          <el-select v-model="form.provinceId" placeholder="请选择省份" style="width: 240px" clearable
-            @change="onProvinceChange(form.provinceId)">
-            <el-option v-for="item in optionsProvince" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-          <el-select v-model="form.cityId" :disabled="form.provinceId != null ? false : true" placeholder="请选择城市"
-            style="width: 240px" clearable @change="onCityChange(form.cityId)">
-            <el-option v-for="item in optionsCity" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
-          <el-select v-model="form.districtId" :disabled="form.cityId == null" placeholder="请选择地区" style="width: 240px"
-            clearable>
-            <el-option v-for="item in optionsArea" :key="item.id" :label="item.name" :value="item.id" />
-          </el-select>
+    <el-skeleton :loading="pageLoading" animated>
+      <template #template>
+        <div class="body">
+          <div v-for="i in 7" :key="i" class="skeleton-row">
+            <el-skeleton-item variant="text" style="width: 90px; height: 18px" />
+            <el-skeleton-item variant="rect" style="width: 320px; height: 32px; border-radius: 4px" />
+          </div>
         </div>
-      </el-form-item>
+        <div class="form-actions">
+          <el-skeleton-item variant="rect" style="width: 150px; height: 32px; border-radius: 4px" />
+          <el-skeleton-item variant="rect" style="width: 150px; height: 32px; margin-left: 12px; border-radius: 4px" />
+        </div>
+      </template>
 
-      <el-form-item label="详细地址" prop="addressDetail">
-        <el-input v-model="form.addressDetail" placeholder="请输入详细地址" clearable />
-      </el-form-item>
+      <el-form ref="formRef" class="body edit-form" :model="form" :rules="rules" label-width="auto" scroll-to-error>
+        <el-form-item label="公寓名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入公寓名称" clearable />
+        </el-form-item>
 
-      <el-form-item label="公寓前台电话" prop="phone">
-        <el-input v-model="form.phone" placeholder="请输入前台电话" clearable />
-      </el-form-item>
+        <el-form-item label="公寓介绍" prop="introduction">
+          <el-input v-model="form.introduction" type="textarea" :rows="4" placeholder="请输入公寓介绍" />
+        </el-form-item>
 
-      <el-form-item label="是否发布" prop="isRelease">
-        <el-radio-group v-model="form.isRelease">
-          <el-radio :value="0">未发布</el-radio>
-          <el-radio :value="1">已发布</el-radio>
-        </el-radio-group>
-      </el-form-item>
+        <el-form-item label="所属区域" prop="districtId">
+          <div class="area-row">
+            <el-select v-model="form.provinceId" placeholder="请选择省份" clearable
+              @change="onProvinceChange(form.provinceId)">
+              <el-option v-for="item in optionsProvince" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+            <el-select v-model="form.cityId" :disabled="form.provinceId != null ? false : true" placeholder="请选择城市"
+              clearable @change="onCityChange(form.cityId)">
+              <el-option v-for="item in optionsCity" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+            <el-select v-model="form.districtId" :disabled="form.cityId == null" placeholder="请选择地区"
+              clearable>
+              <el-option v-for="item in optionsArea" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+          </div>
+        </el-form-item>
 
-      <el-form-item label="公寓配套" prop="facilityInfoIds">
-        <el-select v-model="form.facilityInfoIds" multiple placeholder="请选择公寓配套">
-          <el-option v-for="f in facilityOptions" :key="f.id" :label="f.name" :value="f.id" />
-        </el-select>
-      </el-form-item>
+        <el-form-item label="详细地址" prop="addressDetail">
+          <el-input v-model="form.addressDetail" placeholder="请输入详细地址" clearable />
+        </el-form-item>
 
-      <el-form-item label="公寓标签" prop="labelIds">
-        <el-select v-model="form.labelIds" multiple placeholder="请选择公寓标签">
-          <el-option v-for="l in labelOptions" :key="l.id" :label="l.name" :value="l.id" />
-        </el-select>
-      </el-form-item>
+        <el-form-item label="公寓前台电话" prop="phone">
+          <el-input v-model="form.phone" placeholder="请输入前台电话" clearable />
+        </el-form-item>
 
-      <el-form-item label="公寓杂费" prop="feeValueIds">
-        <el-tree-select v-model="form.feeValueIds" :data="feeValueOptions" multiple :render-after-expand="false"
-          node-key="treeKey" :props="{ label: 'label', children: 'feeValueList' }"
-          :default-expanded-keys="expandedFeeKeys" />
-      </el-form-item>
+        <el-form-item label="是否发布" prop="isRelease">
+          <el-radio-group v-model="form.isRelease">
+            <el-radio :value="0">未发布</el-radio>
+            <el-radio :value="1">已发布</el-radio>
+          </el-radio-group>
+        </el-form-item>
 
-      <el-form-item label="公寓图片" prop="fileList">
-        <el-upload v-model:file-list="form.fileList" list-type="picture-card" :on-preview="handlePictureCardPreview"
-          :on-change="beforeUpload" :auto-upload="false">
-          <el-icon>
-            <Plus />
-          </el-icon>
-        </el-upload>
-        <el-dialog v-model="dialogVisible" :title="previewName" width="60%" append-to-body>
-          <img :src="dialogImageUrl" alt="预览图" class="preview-img" />
-        </el-dialog>
-      </el-form-item>
+        <el-form-item label="公寓配套" prop="facilityInfoIds">
+          <el-select v-model="form.facilityInfoIds" multiple placeholder="请选择公寓配套">
+            <el-option v-for="f in facilityOptions" :key="f.id" :label="f.name" :value="f.id" />
+          </el-select>
+        </el-form-item>
 
+        <el-form-item label="公寓标签" prop="labelIds">
+          <el-select v-model="form.labelIds" multiple placeholder="请选择公寓标签">
+            <el-option v-for="l in labelOptions" :key="l.id" :label="l.name" :value="l.id" />
+          </el-select>
+        </el-form-item>
 
-    </el-form>
-    <div class="form-actions">
-      <el-button style="width: 150px;" type="primary" :loading="submitting" @click="submit">保存</el-button>
-      <el-button style="width: 150px;" @click="goBack">取消</el-button>
-    </div>
+        <el-form-item label="公寓杂费" prop="feeValueIds">
+          <el-tree-select v-model="form.feeValueIds" :data="feeValueOptions" multiple :render-after-expand="false"
+            node-key="treeKey" :props="{ label: 'label', children: 'feeValueList' }"
+            :default-expanded-keys="expandedFeeKeys" />
+        </el-form-item>
+
+        <el-form-item label="公寓图片" prop="fileList">
+          <el-upload v-model:file-list="form.fileList" list-type="picture-card" :on-preview="handlePictureCardPreview"
+            :on-change="beforeUpload" :auto-upload="false">
+            <el-icon>
+              <Plus />
+            </el-icon>
+          </el-upload>
+          <el-dialog v-model="dialogVisible" :title="previewName" width="60%" append-to-body>
+            <img :src="dialogImageUrl" alt="预览图" class="preview-img" />
+          </el-dialog>
+        </el-form-item>
+      </el-form>
+      <div class="form-actions">
+        <el-button style="width: 150px;" type="primary" :loading="submitting" @click="submit">保存</el-button>
+        <el-button style="width: 150px;" @click="goBack">取消</el-button>
+      </div>
+    </el-skeleton>
   </div>
 </template>
 <script setup>
@@ -136,7 +150,9 @@ const form = reactive({
 
 const formRef = ref()
 const submitting = ref(false)
-const uploadedUrls = new WeakMap()
+// 编辑页要等详情 + 各级下拉选项都回来，加载期间显示骨架屏
+const pageLoading = ref(true)
+const uploadedUrls = new WeakMap() // key就是file对象，value就是url
 //看不懂
 async function submit() {
   try {
@@ -147,11 +163,20 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const fresh = form.fileList.filter(f => f.raw && !uploadedUrls.has(f.raw))
+    const fresh = form.fileList.filter(f => f.raw && !uploadedUrls.has(f.raw))// 选出没上传的图片
     await Promise.all(
       fresh.map(async (f) => {
         uploadedUrls.set(f.raw, (await uploadFile(f.raw)).data)
       }))
+    // f.raw->当用户选了文件，浏览器会生成一个file对象，直接根据有没有.raw来判断有没有上传图片
+    // f.raw instanceof File    // true
+    // f.raw instanceof Blob    // true —— File 继承自 Blob
+
+    // f.raw.name           // "客厅.jpg"
+    // f.raw.size           // 204800（字节）
+    // f.raw.type           // "image/jpeg"
+    // f.raw.lastModified   // 1731...
+
     // fileList 是前端自己的字段，后端不认，先拆出去
     const { fileList, ...rest } = form
     await saveOrUpdateApartment({
@@ -196,7 +221,13 @@ const handlePictureCardPreview = (uploadFile) => {
 const beforeUpload = (uploadFile) => {
   const raw = uploadFile.raw          // 原始 File 在 raw 上
   if (!raw) return                    // 编辑回填的老图没有 raw，放过
-  if (!raw.type.startsWith('image/')) {
+
+  // 有些文件 type 是空字符串，再用扩展名兜一次，避免合法图片被误删
+  const isImage = raw.type
+    ? raw.type.startsWith('image/')
+    : /\.(png|jpe?g|gif|webp|bmp)$/i.test(raw.name)
+
+  if (!isImage) {
     ElMessage.error('请上传图片内容')
     form.fileList = form.fileList.filter(f => f.uid !== uploadFile.uid)
     return
@@ -204,6 +235,11 @@ const beforeUpload = (uploadFile) => {
   if (raw.size / 1024 / 1024 > 10) {
     ElMessage.error('图片大小不能超过10MB!')
     form.fileList = form.fileList.filter(f => f.uid !== uploadFile.uid)
+    return
+  }
+  // 自动上传关闭时靠本地 blob 预览，个别情况下 EP 没生成，这里补一个
+  if (!uploadFile.url) {
+    uploadFile.url = URL.createObjectURL(raw)
   }
 }
 
@@ -211,7 +247,7 @@ async function onProvinceChange(id) {
   form.cityId = null
   form.districtId = null
   optionsCity.value = []
-  optionsArea.value = null
+  optionsArea.value = []
   if (!id) return
   try {
     optionsCity.value = (await getCityList(id)).data
@@ -222,7 +258,7 @@ async function onProvinceChange(id) {
 
 async function onCityChange(id) {
   form.districtId = null
-  optionsArea.value = null
+  optionsArea.value = []
   if (!id) return
   try {
     optionsArea.value = (await listDistrictInfoByCityId(id)).data
@@ -313,6 +349,10 @@ onMounted(async () => {
   catch {
     // 同上
   }
+  finally {
+    // 成功失败都要关，否则接口报错时页面永远停在骨架上
+    pageLoading.value = false
+  }
 }
 
 )
@@ -331,6 +371,7 @@ onMounted(async () => {
   padding: 14px 20px 14px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   box-sizing: border-box;
+  font-weight: bold
 }
 
 .body {
@@ -339,10 +380,12 @@ onMounted(async () => {
   max-width: 720px;
 }
 
-.area-row {
+/* 骨架行：左边标签、右边输入框，间距跟 el-form-item 的默认一致 */
+.skeleton-row {
   display: flex;
-  gap: 8px;
-  width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
 }
 
 .preview-img {
