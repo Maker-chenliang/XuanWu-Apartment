@@ -71,7 +71,17 @@ cd XuanWu-Apartment
 
 准备 JDK 21、Maven、MySQL、Redis 和 MinIO。前端使用 Node.js 和 npm，两个前端共用开发环境时可选 Node.js 22.18 及以上的 22.x 版本。
 
-在 MySQL 中创建 `lease` 数据库并导入业务表。当前仓库未附完整初始化脚本。使用早期课程脚本时，请核对操作日志表 `operate_log` 和预约表的 `view_appointment.room_id` 字段。
+在 MySQL 8 中创建名为 `lease` 的空数据库。先执行 [schema.sql](sql/schema.sql) 创建 29 张表，再执行 [data.sql](sql/data.sql) 导入基础数据和演示记录。请在同一连接中完整执行数据脚本，并保留最后一条 `SELECT` 的结果。
+
+**管理端初始账号**的密码由 MySQL 在每次初始化时独立随机生成。查看结果集中的 `username` 和 `initial_password` 两列，保存到本地，首次登录后通过头像菜单修改密码。
+
+| 用户名 | 身份 |
+| --- | --- |
+| `admin` | 超级管理员 |
+| `manager` | 管理员 |
+| `agent01`、`support01` | 普通员工 |
+
+演示数据包含 6 位虚构租客、4 份租约和 6 条看房预约。日期以导入当天的北京时间为准，首页可查看待看房、即将到期、续约和退租待办。示例手机号仅用于数据关联，租客端短信登录需要使用能接收验证码的手机号。
 
 ### 2. 配置并启动后端
 
