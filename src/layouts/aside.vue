@@ -1,261 +1,197 @@
 <template>
-  <div class="aside-inner">
-    <div class="logo-bar">
-      <el-image class="logo-img" :src="logoUrl">
-        <template #error>
-          <el-icon class="logo-fallback">
-            <Failed />
-          </el-icon>
-        </template>
-      </el-image>
-      <span v-show="!isCollapse" class="logo-text">公寓数据管理平台</span>
-    </div>
+  <nav class="sidebar" :class="{ 'sidebar-collapsed': isCollapse }" aria-label="管理导航">
+    <RouterLink
+      :to="HOME_URL"
+      class="sidebar-brand"
+      aria-label="玄武公寓首页"
+      @click="handleSelect(HOME_URL)"
+    >
+      <img :src="logoUrl" class="brand-logo" width="50" height="40" alt="" />
+      <span v-if="!isCollapse" class="brand-name">玄武公寓</span>
+    </RouterLink>
 
-    <el-menu :router="true" :default-active="activeIndex" class="el-menu-vertical-demo" :collapse="isCollapse"
-      @open="handleOpen" @close="handleClose" @select="handleSelect" unique-opened>
-
-      <el-menu-item index="/index">
-        <el-icon>
-          <HomeFilled />
-        </el-icon>
-        <template #title>
-          <span>首页</span>
-        </template>
+    <el-menu
+      ref="menu"
+      router
+      unique-opened
+      class="sidebar-menu"
+      :collapse="isCollapse"
+      :collapse-transition="false"
+      :default-active="activeIndex"
+      :default-openeds="activeGroup ? [activeGroup] : []"
+      @select="handleSelect"
+    >
+      <el-menu-item :index="HOME_URL">
+        <el-icon :size="24"><GridIcon /></el-icon>
+        <template #title>首页</template>
       </el-menu-item>
 
-      <el-sub-menu index="2">
+      <el-sub-menu v-for="group in businessGroups" :key="group.id" :index="group.id">
         <template #title>
-          <el-icon>
-            <OfficeBuilding />
-          </el-icon>
-          <span>公寓管理</span>
+          <el-icon><component :is="group.icon" /></el-icon>
+          <span>{{ group.title }}</span>
         </template>
-
-        <el-menu-item index="/apartmentManagement/apartmentManagement">
-          <el-icon>
-            <OfficeBuilding />
-          </el-icon>
-          <template #title>
-            <span>公寓管理</span>
-          </template>
-        </el-menu-item>
-
-        <el-menu-item index="/apartmentManagement/roomManagement">
-          <el-icon>
-            <Key />
-          </el-icon>
-          <template #title>
-            <span>房间管理</span>
-          </template>
-        </el-menu-item>
-
-        <el-menu-item index="/apartmentManagement/attributeManagement/attributeManagement">
-          <el-icon>
-            <Operation />
-          </el-icon>
-          <template #title>
-            <span>属性管理</span>
-          </template>
+        <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
+          {{ item.title }}
         </el-menu-item>
       </el-sub-menu>
 
-      <el-sub-menu index="3">
-        <template #title>
-          <el-icon>
-            <Notebook />
-          </el-icon>
-          <span>租赁管理</span>
-        </template>
-        <el-menu-item index="/leaseManagement/appointManagement">
-          <el-icon>
-            <Clock />
-          </el-icon>
-          <template #title>
-            <span>看房预约管理</span>
-          </template>
-        </el-menu-item>
-        <el-menu-item index="/leaseManagement/agreementManagement">
-          <el-icon>
-            <Document />
-          </el-icon>
-          <template #title>
-            <span>租约管理</span>
-          </template>
-        </el-menu-item>
-
-
-      </el-sub-menu>
       <el-menu-item index="/customerManagement">
-        <el-icon>
-          <User />
-        </el-icon>
-        <template #title>
-          <span>客户管理</span>
-        </template>
+        <el-icon><User /></el-icon>
+        <template #title>客户管理</template>
       </el-menu-item>
-      <el-sub-menu v-if="canAccessStaff" index="5">
+
+      <el-sub-menu v-if="canAccessStaff" index="system">
         <template #title>
-          <el-icon>
-            <Setting />
-          </el-icon>
+          <el-icon><Setting /></el-icon>
           <span>系统管理</span>
         </template>
-        <el-menu-item v-if="canAccessPost" index="/system/postManagement">
-          <el-icon>
-            <Postcard />
-          </el-icon>
-          <template #title>
-            <span>岗位管理</span>
-          </template>
-        </el-menu-item>
-        <el-menu-item index="/system/staffsManagement">
-          <el-icon>
-            <UserFilled />
-          </el-icon>
-          <template #title>
-            <span>员工管理</span>
-          </template>
-        </el-menu-item>
+        <el-menu-item v-if="canAccessPost" index="/system/postManagement">岗位管理</el-menu-item>
+        <el-menu-item index="/system/staffsManagement">员工管理</el-menu-item>
       </el-sub-menu>
     </el-menu>
-  </div>
+  </nav>
 </template>
 
 <script setup>
-import {
-  Document,
-  Notebook,
-  Failed,
-  HomeFilled,
-  Key,
-  OfficeBuilding,
-  Operation,
-  Clock,
-  User,
-  Setting,
-  Postcard,
-  UserFilled
-} from '@element-plus/icons-vue'
+import { computed, ref, watch } from 'vue'
+import { Notebook, OfficeBuilding, Setting, User } from '@element-plus/icons-vue'
+import { useRoute } from 'vue-router'
 import logoUrl from '@/assets/icons/logo3.png'
-import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router';
-import { resetScrollPosition } from '@/router';
-import { resetListState } from '@/stores/listState';
-import { addHeaderTabs } from '@/stores/state';
-import { useUserStore } from '@/stores/user';
-import { ROLE } from '@/config/config';
-const router = useRouter()
+import GridIcon from '@/components/GridIcon.vue'
+import { HOME_URL, ROLE } from '@/config/config'
+import { resetScrollPosition } from '@/router'
+import { resetListState } from '@/stores/listState'
+import { useUserStore } from '@/stores/user'
+
+defineOptions({ name: 'AdminSidebar' })
+
+const props = defineProps({ isCollapse: Boolean })
+const emit = defineEmits(['navigate'])
 const route = useRoute()
 const userStore = useUserStore()
+const menu = ref()
 
-const canAccessStaff = computed(() => {
-  const type = userStore.roleType
-  return type === ROLE.ADMIN || type === ROLE.SUPER_ADMIN
-})
+const businessGroups = [
+  {
+    id: 'apartments',
+    title: '公寓管理',
+    icon: OfficeBuilding,
+    items: [
+      { path: '/apartmentManagement/apartmentManagement', title: '公寓管理' },
+      { path: '/apartmentManagement/roomManagement', title: '房间管理' },
+      { path: '/apartmentManagement/attributeManagement/attributeManagement', title: '属性管理' },
+    ],
+  },
+  {
+    id: 'leases',
+    title: '租赁管理',
+    icon: Notebook,
+    items: [
+      { path: '/leaseManagement/appointManagement', title: '看房预约管理' },
+      { path: '/leaseManagement/agreementManagement', title: '租约管理' },
+    ],
+  },
+]
+
+const canAccessStaff = computed(() => [ROLE.ADMIN, ROLE.SUPER_ADMIN].includes(userStore.roleType))
 const canAccessPost = computed(() => userStore.roleType === ROLE.SUPER_ADMIN)
-
-// 当前该点亮哪一项菜单
 const activeIndex = computed(() => route.meta.activeMenu ?? route.path)
-
-defineProps({
-  isCollapse: {
-    type: Boolean,
-    default: false,
-  }
+const activeGroup = computed(() => {
+  const group = businessGroups.find(({ items }) => items.some(({ path }) => path === activeIndex.value))
+  return group?.id ?? (canAccessStaff.value && activeIndex.value.startsWith('/system/') ? 'system' : '')
 })
 
+watch([activeGroup, () => props.isCollapse], ([group, collapsed]) => {
+  if (group && !collapsed) menu.value?.open(group)
+}, { flush: 'post' })
 
-const handleSelect = (index) => {
-  resetScrollPosition(index)
-  resetListState(index)
-  // 点的是当前页时，手动回到顶部
-  if (index === route.path) {
+function handleSelect(path) {
+  resetScrollPosition(path)
+  resetListState(path)
+  if (path === route.fullPath) {
     document.querySelector('.layout-main')?.scrollTo({ top: 0, behavior: 'smooth' })
   }
-  // 把 path 解析成完整路由记录
-  const target = router.resolve(index)
-  addHeaderTabs({
-    topic: target.meta.title ?? index,
-    path: target.path,
-  })
-
-}
-
-const handleOpen = (key, keyPath) => {
-  console.log(key, keyPath)
-}
-const handleClose = (key, keyPath) => {
-  console.log(key, keyPath)
+  emit('navigate')
 }
 </script>
 
-<style>
-/* el-menu 自带 border-right，但它只画在菜单自身高度上（展开 400px / 折叠后更矮），
-   跟 .layout-aside 那条整屏的线对不齐，看着像断断续续的虚线。统一清掉，只留 aside 那条。
-   选择器抬到 .el-menu.el-menu-vertical-demo 是为了压过 EP 的 .el-menu 默认值 */
-.el-menu.el-menu-vertical-demo {
-  border-right: none;
-}
-
-/* 宽度交给 .layout-aside 的 :width 统一控制，这里撑满就行，
-   免得两处各写一个数字、改一处忘一处 */
-.el-menu-vertical-demo:not(.el-menu--collapse) {
-  width: 100%;
-  min-height: 400px;
-}
-</style>
-
 <style scoped>
-.aside-inner {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-
-
+.sidebar {
+  padding-bottom: 16px;
+  --el-menu-base-level-padding: 20px;
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--admin-muted);
+  --el-menu-hover-text-color: var(--admin-ink);
+  --el-menu-hover-bg-color: var(--admin-canvas);
+  --el-menu-active-color: var(--admin-accent);
 }
 
-/* 选中那一项的蓝底。为什么要写成这样：
-   1. .el-menu-item 是 el-menu 内部渲染出来的，不在本组件的模板里，
-      加了 scoped 属性之后裸写选择器匹配不到，必须用 :deep() 钻进去；
-   2. :deep() 展开后是 .aside-inner[data-v-x] .el-menu-item.is-active（四个类），
-      优先级压得过 EP 那条 hover 规则 .el-menu-item:not(.is-disabled):hover
-      （三个类），所以鼠标划过选中项时蓝底不会被 hover 的浅灰顶掉。
-   底色本身定义在 index.vue 的 .layout-aside 里，跟其它配色放一起 */
-.aside-inner :deep(.el-menu-item.is-active) {
-  background-color: var(--aside-active-bg);
-}
-
-.logo-bar {
+.sidebar-brand {
   display: flex;
+  height: 76px;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-shrink: 0;
-  height: 60px;
+  gap: 11px;
   padding: 0 16px;
-  overflow: hidden;
+  color: var(--admin-ink);
+  text-decoration: none;
   white-space: nowrap;
-
 }
 
-
-.logo-img {
-  width: 50px;
-  height: 40px;
-  flex-shrink: 0;
+.brand-logo {
+  flex: none;
+  object-fit: contain;
 }
 
-.logo-fallback {
-  font-size: 32px;
-  color: var(--el-text-color-placeholder);
+.brand-name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.logo-text {
-  font-size: 20px;
+.sidebar-menu {
+  width: 100%;
+  border: 0;
+}
+
+.sidebar-menu :deep(.el-menu-item),
+.sidebar-menu :deep(.el-sub-menu__title) {
+  height: 42px;
+  margin-bottom: 4px;
+  line-height: 42px;
+}
+
+.sidebar-menu :deep(.el-menu-item > .el-icon),
+.sidebar-menu :deep(.el-sub-menu__title > .el-icon:first-child) {
+  margin-right: 10px;
+  font-size: 18px;
+}
+
+.sidebar-menu:not(.el-menu--collapse) :deep(.el-sub-menu .el-menu) {
+  margin-block: 2px 7px;
+  border-left: 0;
+}
+
+.sidebar-menu:not(.el-menu--collapse) :deep(.el-sub-menu .el-menu-item) {
+  min-width: 0;
+  height: 37px;
+  font-size: 13px;
+  line-height: 37px;
+}
+
+.sidebar-menu :deep(.el-menu-item.is-active) {
+  color: #fff;
+  background: var(--el-color-primary);
   font-weight: 600;
-  /* 原来取 --el-text-color-primary（近黑），换成深色侧边栏后等于隐形。
-     --aside-text-color 由 index.vue 的 .layout-aside 定义，
-     CSS 变量会继承，这里直接取得到 —— 深色底的文字色只有那一个来源 */
-  color: var(--aside-text-color);
+}
+
+.sidebar-collapsed .sidebar-brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-collapsed :deep(.el-menu-item .el-icon),
+.sidebar-collapsed :deep(.el-sub-menu__title .el-icon:first-child) {
+  margin-right: 0;
 }
 </style>

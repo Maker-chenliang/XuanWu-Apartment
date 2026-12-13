@@ -50,6 +50,7 @@ import request from "@/request";
 /**
  * 根据条件分页查询房间列表
  * @property {Object} params
+ * @property {boolean} [params.rentable] 为 true 时仅查询已发布且无占用租约的房间
  * @property {number} params.pageNum
  * @property {number} params.size
  * @property {number|string} [params.provinceId]
@@ -64,7 +65,8 @@ export function getRoomList(params) {
     provinceId: params.provinceId,
     cityId: params.cityId,
     districtId: params.districtId,
-    apartmentId: params.apartmentId
+    apartmentId: params.apartmentId,
+    rentable: params.rentable,
   })
 }
 

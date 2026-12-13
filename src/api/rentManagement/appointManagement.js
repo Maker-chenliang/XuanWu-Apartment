@@ -13,6 +13,9 @@ export function updateAppointmentStatusById(id, status) {
 /**
  * 根据条件分页查询预约信息
  * @param {Object} params
+ * @param {number|string} [params.id] 预约 ID，精确查询单条预约
+ * @param {string} [params.appointmentDate] 预约日期（YYYY-MM-DD）
+ * @param {number|string} [params.appointmentStatus] 预约状态（1 待看房，2 已取消，3 已看房）
  * @param {number} params.pageNum               页码
  * @param {number} params.pageSize              每页条数
  * @param {number|string} [params.provinceId]   省份id
@@ -31,7 +34,10 @@ export function getAppointmentList(params) {
     districtId: params.districtId,
     apartmentId: params.apartmentId,
     name: params.name,
-    phone: params.phone
+    phone: params.phone,
+    id: params.id,
+    appointmentDate: params.appointmentDate,
+    appointmentStatus: params.appointmentStatus,
   })
 }
 //#endregion

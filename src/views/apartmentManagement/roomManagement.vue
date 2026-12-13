@@ -1,5 +1,8 @@
 <template>
   <div class="container">
+    <div v-if="dashboardFilter">
+      <el-tag closable @close="clearDashboardFilter">{{ dashboardFilter.label }}</el-tag>
+    </div>
     <div class="top">
       <span>
         省份： <el-select clearable v-model="province" value-key="id" placeholder="请选择省份" style="width: 240px">
@@ -101,6 +104,7 @@ import {
 import CommonTable from '@/components/commonTable.vue';
 import router from '@/router';
 import { listState } from '@/stores/listState';
+import { useDashboardFilter } from '@/router/useDashboardFilter'
 import { deleteRoomById, getApartmentListByDistrictId, getRoomList, updateRoomReleaseStatus } from '@/api/apartment/roomManagement';
 const add = () => router.push({ name: 'addOrEditRoom' })
 const changeRelease = (async (id, val) => {
@@ -153,6 +157,7 @@ const optionApartment = ref([])
 
 const tableData = ref([])
 const loading = ref(false)
+let requestVersion = 0
 
 
 const isFiltered = ref(false)
@@ -183,9 +188,11 @@ onMounted(() => {
 
 
 async function loadTableData() {
+  const version = ++requestVersion
   loading.value = true
   try {
     const res = await getRoomList({
+      ...dashboardFilter.value?.params,
       pageNum: currentPage.value,
       pageSize: pageSize.value,
       provinceId: isFiltered.value ? province.value?.id : undefined,
@@ -194,12 +201,13 @@ async function loadTableData() {
       apartmentId: isFiltered.value ? apartment.value?.id : undefined
     })
 
+    if (version !== requestVersion) return
     tableData.value = res.data.records
     total.value = res.data.total
   } catch {
     // 拦截器已经弹过提示了
   } finally {
-    loading.value = false
+    if (version === requestVersion) loading.value = false
   }
 }
 
@@ -268,6 +276,13 @@ watch(district, async (val) => {
 const total = ref(0)
 const currentPage = ref(listState.room.page)
 const pageSize = ref(listState.room.size)
+
+function resolveDashboardFilter({ rentable }) {
+  return rentable === 'true' ? { label: '仅看可出租房间', params: { rentable: true } } : null
+}
+
+const { dashboardFilter, clearDashboardFilter } =
+  useDashboardFilter(resolveDashboardFilter, currentPage, loadTableData)
 
 
 watch([currentPage, pageSize], async ([page, size]) => {

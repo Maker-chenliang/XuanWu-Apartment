@@ -1,5 +1,8 @@
 <template>
   <div class="container">
+    <div v-if="dashboardFilter">
+      <el-tag closable @close="clearDashboardFilter">{{ dashboardFilter.label }}</el-tag>
+    </div>
     <div class="top">
       <span>
         姓名：
@@ -99,6 +102,7 @@ import {
 import CommonTable from '@/components/commonTable.vue';
 
 import { listState } from '@/stores/listState';
+import { isDateQuery, useDashboardFilter } from '@/router/useDashboardFilter'
 import { getAppointmentList, updateAppointmentStatusById } from '@/api/rentManagement/appointManagement';
 import { getApartmentListByDistrictId } from '@/api/apartment/roomManagement';
 
@@ -126,6 +130,7 @@ const optionApartment = ref([])
 
 const tableData = ref([])
 const loading = ref(false)
+let requestVersion = 0
 
 
 const isFiltered = ref(false)
@@ -158,9 +163,11 @@ onMounted(() => {
 
 
 async function loadTableData() {
+  const version = ++requestVersion
   loading.value = true
   try {
     const res = await getAppointmentList({
+      ...dashboardFilter.value?.params,
       pageNum: currentPage.value,
       pageSize: pageSize.value,
       provinceId: isFiltered.value ? province.value?.id : undefined,
@@ -171,12 +178,13 @@ async function loadTableData() {
       phone: isFiltered.value ? phone.value : undefined
     })
 
+    if (version !== requestVersion) return
     tableData.value = res.data.records
     total.value = res.data.total
   } catch {
     // 拦截器已经弹过提示了
   } finally {
-    loading.value = false
+    if (version === requestVersion) loading.value = false
   }
 }
 
@@ -246,6 +254,19 @@ watch(district, async (val) => {
 const total = ref(0)
 const currentPage = ref(listState.appoint.page)
 const pageSize = ref(listState.appoint.size)
+
+function resolveDashboardFilter({ appointmentId, appointmentDate }) {
+  if (typeof appointmentId === 'string' && /^\d+$/.test(appointmentId)) {
+    return { label: `预约 #${appointmentId}`, params: { id: appointmentId } }
+  }
+  if (isDateQuery(appointmentDate)) {
+    return { label: `${appointmentDate} 待看房`, params: { appointmentDate, appointmentStatus: 1 } }
+  }
+  return null
+}
+
+const { dashboardFilter, clearDashboardFilter } =
+  useDashboardFilter(resolveDashboardFilter, currentPage, loadTableData)
 
 
 watch([currentPage, pageSize], async ([page, size]) => {

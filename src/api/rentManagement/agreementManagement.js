@@ -25,6 +25,9 @@ export function saveOrUpdateAgreement(data) {
 /**
  * 根据条件分页查询租约列表
  * @param {Object} params
+ * @param {number|string} [params.status] 租约状态（首页使用 2 已签约，5 退租待确认，7 续约待确认）
+ * @param {string} [params.expiringFrom] 到期筛选起始日（YYYY-MM-DD），租约在该日须已开始且未到期或当天到期
+ * @param {string} [params.expiringThrough] 到期筛选截止日（YYYY-MM-DD，含当天）
  * @param {number} params.pageNum               页码
  * @param {number} params.pageSize              每页条数
  * @param {number|string} [params.provinceId]   公寓所处省份id
@@ -47,6 +50,9 @@ export function getAgreementList(params) {
     roomNumber: params.roomNumber,
     name: params.name,
     phone: params.phone,
+    status: params.status,
+    expiringFrom: params.expiringFrom,
+    expiringThrough: params.expiringThrough,
   })
 }
 

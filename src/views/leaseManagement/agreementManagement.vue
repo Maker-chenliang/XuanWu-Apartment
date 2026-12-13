@@ -1,5 +1,8 @@
 <template>
   <div class="container">
+    <div v-if="dashboardFilter">
+      <el-tag closable @close="clearDashboardFilter">{{ dashboardFilter.label }}</el-tag>
+    </div>
     <div class="top">
       <span>
         姓名：
@@ -91,7 +94,7 @@
       <template #agreementStatus="{ row }">
         <el-tag :type="row.status === 2 ? 'success' : ([3, 4, 6].includes(row.status) ? 'info' : 'warning')">{{
           getStatusText(row.status)
-        }}</el-tag>
+          }}</el-tag>
       </template>
       <template #action="{ row }">
         <div style="display: flex;flex-wrap: nowrap;align-items: center;justify-content: center;">
@@ -128,6 +131,7 @@ import {
 import CommonTable from '@/components/commonTable.vue';
 import router from '@/router';
 import { listState } from '@/stores/listState';
+import { isDateQuery, useDashboardFilter } from '@/router/useDashboardFilter'
 import { getApartmentListByDistrictId, } from '@/api/apartment/roomManagement';
 import { deleteAgreementById, getAgreementList, updateAgreementStatusById } from '@/api/rentManagement/agreementManagement';
 const add = () => router.push({ name: 'addOrEditAgreement' })
@@ -203,6 +207,7 @@ const optionApartment = ref([])
 
 const tableData = ref([])
 const loading = ref(false)
+let requestVersion = 0
 
 
 const isFiltered = ref(false)
@@ -252,9 +257,11 @@ const getStatusText = (code) => AGREEMENT_STATUS_TEXT[code] ?? '-'
 
 
 async function loadTableData() {
+  const version = ++requestVersion
   loading.value = true
   try {
     const res = await getAgreementList({
+      ...dashboardFilter.value?.params, // ...运算展开符
       pageNum: currentPage.value,
       pageSize: pageSize.value,
       provinceId: isFiltered.value ? province.value?.id : undefined,
@@ -266,12 +273,13 @@ async function loadTableData() {
       phone: isFiltered.value ? phone.value : undefined
     })
 
+    if (version !== requestVersion) return
     tableData.value = res.data.records
     total.value = res.data.total
   } catch {
     // 拦截器已经弹过提示了
   } finally {
-    loading.value = false
+    if (version === requestVersion) loading.value = false
   }
 }
 
@@ -344,6 +352,19 @@ watch(district, async (val) => {
 const total = ref(0)
 const currentPage = ref(listState.agreement.page)
 const pageSize = ref(listState.agreement.size)
+
+function resolveDashboardFilter({ status, expiringFrom, expiringThrough }) {
+  if (status === '2' && isDateQuery(expiringFrom) && isDateQuery(expiringThrough)) {
+    return { label: '30 天内到期', params: { status, expiringFrom, expiringThrough } }
+  }
+  if (status === '5' || status === '7') {
+    return { label: status === '5' ? '待确认退租' : '待确认续约', params: { status } }
+  }
+  return null
+}
+
+const { dashboardFilter, clearDashboardFilter } =
+  useDashboardFilter(resolveDashboardFilter, currentPage, loadTableData)
 
 
 watch([currentPage, pageSize], async ([page, size]) => {

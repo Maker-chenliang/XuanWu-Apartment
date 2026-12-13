@@ -1,12 +1,18 @@
 <template>
   <div class="container">
     <div class="header">
-      <el-icon class="toggle-icon" @click="emit('toggle')">
-        <Expand v-if="isCollapse" />
-        <Fold v-else />
-      </el-icon>
+      <button
+        type="button"
+        class="sidebar-toggle"
+        aria-controls="admin-sidebar"
+        :aria-expanded="!isCollapse"
+        :aria-label="isCollapse ? '展开导航' : '收起导航'"
+        @click="emit('toggle')"
+      >
+        <el-icon><Expand v-if="isCollapse" /><Fold v-else /></el-icon>
+      </button>
       <div class="user-info">
-        <el-dropdown trigger="click" style="margin-right: 30px" @command="handleCommand">
+        <el-dropdown trigger="click" @command="handleCommand">
           <span class="user-trigger">
             <el-avatar :size="40" :src="user.avatarUrl">
               <el-icon>
@@ -18,6 +24,7 @@
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="profile">个人信息</el-dropdown-item>
+              <el-dropdown-item command="password">修改密码</el-dropdown-item>
               <el-dropdown-item command="logout">退出</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -59,12 +66,6 @@
         <el-form-item label="用户名" prop="username">
           <el-input v-model="profileForm.username" placeholder="请填写用户名" clearable />
         </el-form-item>
-        <el-form-item label="新密码" prop="password">
-          <el-input v-model="profileForm.password" type="password" autocomplete="new-password" show-password placeholder="不修改请留空" clearable />
-        </el-form-item>
-        <el-form-item v-if="profileForm.password.trim()" label="旧密码" prop="oldPassword">
-          <el-input v-model="profileForm.oldPassword" type="password" autocomplete="current-password" placeholder="请输入当前登录密码" clearable />
-        </el-form-item>
         <el-form-item label="用户昵称" prop="name">
           <el-input v-model="profileForm.name" placeholder="请填写昵称" clearable />
         </el-form-item>
@@ -85,13 +86,36 @@
         </div>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="passwordVisible" title="修改密码" width="460"
+      :show-close="!passwordSubmitting" :close-on-click-modal="!passwordSubmitting"
+      :close-on-press-escape="!passwordSubmitting" @closed="passwordFormRef?.resetFields()">
+      <el-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules"
+        label-width="100px" :disabled="passwordSubmitting" @submit.prevent="submitPassword">
+        <el-form-item label="旧密码" prop="oldPassword">
+          <el-input v-model="passwordForm.oldPassword" type="password" autocomplete="current-password"
+            placeholder="请输入当前登录密码" show-password />
+        </el-form-item>
+        <el-form-item label="新密码" prop="password">
+          <el-input v-model="passwordForm.password" type="password" autocomplete="new-password"
+            placeholder="请输入新密码" show-password />
+        </el-form-item>
+        <el-form-item label="确认新密码" prop="confirmation">
+          <el-input v-model="passwordForm.confirmation" type="password" autocomplete="new-password"
+            placeholder="请再次输入新密码" show-password @keyup.enter="submitPassword" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" :loading="passwordSubmitting" @click="submitPassword">确认修改</el-button>
+        <el-button :disabled="passwordSubmitting" @click="passwordVisible = false">取消</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 <script setup>
 import {
   Expand,
   Fold,
-  HomeFilled,
   OfficeBuilding,
   Key,
   Operation,
@@ -111,6 +135,10 @@ import { LOGIN_URL } from '@/config/config';
 import { getMyInfo, isUsernameAvailable, updateMyInfo } from '@/api/system/staffManagement';
 import { getUserInfo } from '@/api/login/adminLoginManagement';
 import { uploadFile } from '@/api/apartment/apartment';
+import GridIcon from '@/components/GridIcon.vue'
+
+defineOptions({ name: 'AdminHeader' })
+
 defineProps({
   isCollapse: {
     type: Boolean,
@@ -132,11 +160,14 @@ const handleCommand = (command) => {
   if (command == 'profile') {
     openProfile()
   }
+  if (command === 'password') {
+    passwordVisible.value = true
+  }
 
 }
 
 const tabIcons = {
-  '/index': HomeFilled,
+  '/index': GridIcon,
   '/apartmentManagement/apartmentManagement': OfficeBuilding,
   '/apartmentManagement/roomManagement': Key,
   '/apartmentManagement/attributeManagement/attributeManagement': Operation,
@@ -157,8 +188,6 @@ const profileInfo = ref({})
 
 const profileForm = reactive({
   username: '',
-  password: '',
-  oldPassword: '',
   name: '',
   phone: '',
   avatarUrl: '',
@@ -183,8 +212,39 @@ const usernameValidator = async (rule, value) => {
   if (!res.data) throw new Error('用户名已存在')
 }
 
-const profileRules = {
+const passwordVisible = ref(false)
+const passwordSubmitting = ref(false)
+const passwordFormRef = ref()
+const passwordForm = reactive({ oldPassword: '', password: '', confirmation: '' })
+const passwordRules = {
   oldPassword: [{ required: true, whitespace: true, message: '请输入当前登录密码', trigger: 'blur' }],
+  password: [{ required: true, whitespace: true, message: '请输入新密码', trigger: 'blur' }],
+  confirmation: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    {
+      validator: (_, value) => value === passwordForm.password || new Error('两次输入的新密码不一致'),
+      trigger: 'blur',
+    },
+  ],
+}
+
+async function submitPassword() {
+  if (passwordSubmitting.value) return
+  passwordSubmitting.value = true
+  try {
+    await passwordFormRef.value.validate()
+    const { oldPassword, password } = passwordForm
+    await updateMyInfo({ oldPassword, password })
+    ElMessage.success('密码修改成功')
+    passwordVisible.value = false
+  } catch {
+    // 表单和请求拦截器分别显示校验与接口错误。
+  } finally {
+    passwordSubmitting.value = false
+  }
+}
+
+const profileRules = {
   username: [
     { required: true, message: '请填写用户名', trigger: 'blur' },
     { validator: usernameValidator, trigger: 'blur' },
@@ -212,8 +272,6 @@ async function openProfile() {
     profileInfo.value = data
 
     profileForm.username = data.username ?? ''
-    profileForm.password = ''
-    profileForm.oldPassword = ''
     profileForm.name = data.name ?? ''
     profileForm.phone = data.phone ?? ''
     profileForm.avatarUrl = data.avatarUrl ?? ''
@@ -271,8 +329,6 @@ function handleProfileAvatarPreview(file) {
 }
 
 function handleProfileClosed() {
-  profileForm.password = ''
-  profileForm.oldPassword = ''
   profileAvatarList.value = []
   profilePreviewVisible.value = false
   profileFormRef.value?.clearValidate()
@@ -297,8 +353,6 @@ async function submitProfile() {
 
     await updateMyInfo({
       username: profileForm.username,
-      password: profileForm.password || null,
-      oldPassword: profileForm.password.trim() ? profileForm.oldPassword : undefined,
       name: profileForm.name,
       phone: profileForm.phone,
       avatarUrl,
@@ -425,14 +479,22 @@ const removeHeaderTabsList = (targetName) => {
   gap: 4px;
 }
 
-.toggle-icon {
-  font-size: 20px;
+.sidebar-toggle {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--admin-muted);
+  font-size: 18px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
   cursor: pointer;
-  color: var(--el-text-color-regular);
 }
 
-.toggle-icon:hover {
-  color: var(--el-color-primary);
+.sidebar-toggle:hover {
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
 }
 
 :deep(.el-dialog__header) {
