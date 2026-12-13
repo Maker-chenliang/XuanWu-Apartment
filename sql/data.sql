@@ -5695,19 +5695,15 @@ INSERT INTO `system_post` VALUES
 -- 以下为虚构的本地演示数据，日期按北京时间计算。
 SET SESSION time_zone = '+08:00';
 SET @today = CURRENT_DATE();
-SET @admin_pwd = LOWER(HEX(RANDOM_BYTES(12)));
-SET @manager_pwd = LOWER(HEX(RANDOM_BYTES(12)));
-SET @agent_pwd = LOWER(HEX(RANDOM_BYTES(12)));
-SET @support_pwd = LOWER(HEX(RANDOM_BYTES(12)));
 
 -- 密码摘要与管理端登录时的 DigestUtils.md5Hex 一致。
 INSERT INTO system_user
     (id, username, password, name, type, phone, post_id, status, create_time, is_deleted)
 VALUES
-    (1, 'admin', MD5(@admin_pwd), '演示超管', 3, '010-0000001', 6, 1, NOW(), 0),
-    (2, 'manager', MD5(@manager_pwd), '演示店长', 0, '010-0000002', 7, 1, NOW(), 0),
-    (3, 'agent01', MD5(@agent_pwd), '演示员工甲', 1, '010-0000003', 7, 1, NOW(), 0),
-    (4, 'support01', MD5(@support_pwd), '演示员工乙', 1, '010-0000004', 12, 1, NOW(), 0);
+    (1, 'admin', MD5('123456'), '演示超管', 3, '010-0000001', 6, 1, NOW(), 0),
+    (2, 'manager', MD5('123456'), '演示店长', 0, '010-0000002', 7, 1, NOW(), 0),
+    (3, 'agent01', MD5('123456'), '演示员工甲', 1, '010-0000003', 7, 1, NOW(), 0),
+    (4, 'support01', MD5('123456'), '演示员工乙', 1, '010-0000004', 12, 1, NOW(), 0);
 
 -- 号码仅用于演示数据关联，不能接收真实短信。
 INSERT INTO user_info (id, phone, nickname, status, create_time, is_deleted)
@@ -5748,11 +5744,4 @@ VALUES
 COMMIT;
 
 SET SESSION time_zone = @OLD_TIME_ZONE;
-
--- 仅在导入时显示一次，保存后请及时修改。
-SELECT 'admin' AS username, @admin_pwd AS initial_password
-UNION ALL SELECT 'manager', @manager_pwd
-UNION ALL SELECT 'agent01', @agent_pwd
-UNION ALL SELECT 'support01', @support_pwd;
-
-SET @admin_pwd = NULL, @manager_pwd = NULL, @agent_pwd = NULL, @support_pwd = NULL, @today = NULL;
+SET @today = NULL;
