@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-ssr/
+target/
+.idea/
+.vscode/
+.claude/
+*.iml
+*.log
+.env
+.env.*
+!.env.example
+application-local.yml
