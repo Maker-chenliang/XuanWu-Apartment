@@ -14,6 +14,16 @@
     </association>
 </resultMap>
 
+    <!-- 与 App 端房源列表的可租条件一致。 -->
+    <sql id="rentableCondition">
+        ri.is_release = 1
+        and not exists (
+            select 1 from lease.lease_agreement occupied
+            where occupied.room_id = ri.id
+              and occupied.is_deleted = 0
+              and occupied.status in (1, 2, 5, 7)
+        )
+    </sql>
 
     <select id="pageRoomItemByQuery" resultMap="RoomItemVoMap">
         select ri.id,
@@ -55,6 +65,9 @@
         </if>
         <if test="queryVo.apartmentId!=null">
             and ri.apartment_id=#{queryVo.apartmentId}
+        </if>
+        <if test="queryVo.rentable == true">
+            and <include refid="rentableCondition"/>
         </if>
         </where>
 

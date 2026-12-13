@@ -1,6 +1,7 @@
 package com.maker.lease.web.admin.custom.aspect;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.serializer.ValueFilter;
 import com.maker.lease.common.exception.LeaseException;
 import com.maker.lease.common.result.Result;
 import com.maker.lease.common.result.ResultCodeEnum;
@@ -17,6 +18,18 @@ import org.springframework.web.bind.annotation.RestController;
 @Order(1)   // 最外层，先异常
 @Component
 public class GlobalExceptionAspect {
+
+    // 异常信息脱敏
+    static final ValueFilter MASK_SENSITIVE_FIELDS = (object, name, value) -> {
+        if ("password".equalsIgnoreCase(name)
+                || "oldPassword".equalsIgnoreCase(name)
+                || "captchaCode".equalsIgnoreCase(name)
+                || "captchaKey".equalsIgnoreCase(name)
+                || "token".equalsIgnoreCase(name)) {
+            return "***";
+        }
+        return value;
+    };
 
     /**
      * 切 Service + Controller。
@@ -60,7 +73,7 @@ public class GlobalExceptionAspect {
     /** 参数转 JSON */
     private String toJson(Object obj) {
         try {
-            return JSON.toJSONString(obj);
+            return JSON.toJSONString(obj, MASK_SENSITIVE_FIELDS);
         } catch (Exception e) {
             return "序列化失败";
         }

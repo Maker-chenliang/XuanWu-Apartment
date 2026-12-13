@@ -58,7 +58,7 @@ public class OperateLogAspect {
         operateLog.setClassName(joinPoint.getTarget().getClass().getName());
         operateLog.setMethodName(joinPoint.getSignature().getName());
         operateLog.setMethodParams(toJson(joinPoint.getArgs()));
-        operateLog.setRequestUrl(qs == null ? request.getRequestURI() // 加上？xxx=x
+        operateLog.setRequestUrl(qs == null ? request.getRequestURI() // 加上？xxx=x 参数段
                 : request.getRequestURI() + "?" + qs);
 
         try {
@@ -98,9 +98,7 @@ public class OperateLogAspect {
      */
     private String toJson(Object obj) {
         try {
-            String json = JSON.toJSONString(obj);
-            return json.replaceAll(
-                    "(\"(?i:password|token)\"\\s*:\\s*)\"[^\"]*\"", "$1\"***\"");
+            return JSON.toJSONString(obj, GlobalExceptionAspect.MASK_SENSITIVE_FIELDS);
         } catch (Exception e) {
             return "序列化失败";
         }

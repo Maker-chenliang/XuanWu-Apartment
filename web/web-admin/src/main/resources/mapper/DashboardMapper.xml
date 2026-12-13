@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.maker.lease.web.admin.mapper.DashboardMapper">
+    <resultMap id="roomAvailability" type="com.maker.lease.web.admin.vo.dashboard.DashboardOverviewVo$RoomAvailability">
+        <constructor>
+            <arg column="total" javaType="_long"/>
+            <arg column="published" javaType="_long"/>
+            <arg column="rentable" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="agreementSummary" type="com.maker.lease.web.admin.vo.dashboard.DashboardOverviewVo$AgreementSummary">
+        <constructor>
+            <arg column="expiring" javaType="_long"/>
+            <arg column="renewing" javaType="_long"/>
+            <arg column="withdrawing" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="appointmentDay" type="com.maker.lease.web.admin.vo.dashboard.DashboardOverviewVo$AppointmentDay">
+        <constructor>
+            <arg column="appointment_date" javaType="java.time.LocalDate"/>
+            <arg column="appointment_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="upcomingAppointment" type="com.maker.lease.web.admin.vo.dashboard.DashboardOverviewVo$UpcomingAppointment">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="appointment_time" javaType="java.time.LocalDateTime"/>
+            <arg column="apartment_name" javaType="string"/>
+            <arg column="room_number" javaType="string"/>
+            <arg column="name" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectRoomAvailability" resultMap="roomAvailability">
+        select count(*) as total,
+               count(case when ri.is_release = 1 then 1 end) as published,
+               count(case when <include refid="com.maker.lease.web.admin.mapper.RoomInfoMapper.rentableCondition"/>
+                          then 1 end) as rentable
+        from lease.room_info ri
+        where ri.is_deleted = 0
+    </select>
+
+    <select id="selectAgreementSummary" resultMap="agreementSummary">
+        select count(case when la.status = 2
+                          and la.lease_start_date &lt;= #{today}
+                          and la.lease_end_date between #{today} and #{dueThrough}
+                          then 1 end) as expiring,
+               count(case when la.status = 7 then 1 end) as renewing,
+               count(case when la.status = 5 then 1 end) as withdrawing
+        from lease.lease_agreement la
+        where la.is_deleted = 0
+          and la.status in (2, 5, 7)
+    </select>
+
+    <select id="countWaitingAppointments" resultType="long">
+        select count(*)
+        from lease.view_appointment v
+        where v.is_deleted = 0
+          and v.appointment_status = 1
+          and v.appointment_time &gt;= #{from}
+          and v.appointment_time &lt; #{until}
+    </select>
+
+    <select id="selectAppointmentTrend" resultMap="appointmentDay">
+        select date(v.appointment_time) as appointment_date, count(*) as appointment_count
+        from lease.view_appointment v
+        where v.is_deleted = 0
+          and v.appointment_status in (1, 3)
+          and v.appointment_time &gt;= #{from}
+          and v.appointment_time &lt; #{until}
+        group by date(v.appointment_time)
+        order by appointment_date
+    </select>
+
+    <select id="selectUpcomingAppointments" resultMap="upcomingAppointment">
+        select cast(v.id as char) as id,
+               v.appointment_time,
+               ai.name as apartment_name,
+               ri.room_number,
+               v.name
+        from lease.view_appointment v
+        left join lease.apartment_info ai on ai.id = v.apartment_id and ai.is_deleted = 0
+        left join lease.room_info ri on ri.id = v.room_id and ri.is_deleted = 0
+        where v.is_deleted = 0
+          and v.appointment_status = 1
+          and v.appointment_time &gt;= #{from}
+        order by v.appointment_time, v.id
+        limit 5
+    </select>
+</mapper>

@@ -36,6 +36,16 @@
         left join lease.room_info ri on ri.id=v.room_id and ri.is_deleted=0
         <where>
             v.is_deleted=0
+            <if test="queryVo.id != null">
+                and v.id = #{queryVo.id}
+            </if>
+            <if test="queryVo.appointmentStatus != null">
+                and v.appointment_status = #{queryVo.appointmentStatus}
+            </if>
+            <if test="queryVo.appointmentDate != null">
+                and v.appointment_time &gt;= #{queryVo.appointmentDate}
+                and v.appointment_time &lt; date_add(#{queryVo.appointmentDate}, interval 1 day)
+            </if>
             <if test="queryVo.provinceId !=null">
                 and ai.province_id=#{queryVo.provinceId}
             </if>
@@ -55,5 +65,8 @@
                 and v.phone like concat('%',#{queryVo.phone},'%')
             </if>
         </where>
+        <if test="queryVo.appointmentDate != null">
+            order by v.appointment_time, v.id
+        </if>
     </select>
 </mapper>

@@ -2,6 +2,9 @@ package com.maker.lease.web.admin.vo.agreement;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
 
 @Data
 @Schema(description = "租约查询实体")
@@ -27,5 +30,16 @@ public class AgreementQueryVo {
 
     @Schema(description = "用户手机号码")
     private String phone;
+
+    @Schema(description = "租约状态")
+    private Integer status;
+
+    @Schema(description = "到期筛选起始日，租约须在该日已开始")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate expiringFrom;
+
+    @Schema(description = "到期筛选截止日")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate expiringThrough;
 
 }

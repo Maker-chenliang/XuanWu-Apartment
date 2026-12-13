@@ -55,6 +55,16 @@
                  left join lease.payment_type pt on pt.id = la.payment_type_id and pt.is_deleted = 0
            <where>
                   la.is_deleted=0
+                  <if test="queryVo.status != null">
+                         and la.status = #{queryVo.status}
+                  </if>
+                  <if test="queryVo.expiringFrom != null">
+                         and la.lease_start_date &lt;= #{queryVo.expiringFrom}
+                         and la.lease_end_date &gt;= #{queryVo.expiringFrom}
+                  </if>
+                  <if test="queryVo.expiringThrough != null">
+                         and la.lease_end_date &lt;= #{queryVo.expiringThrough}
+                  </if>
                   <if test="queryVo.provinceId!=null">and ai.province_id=#{queryVo.provinceId}</if>
                   <if test="queryVo.cityId!=null">and ai.city_id=#{queryVo.cityId}</if>
                   <if test="queryVo.districtId!=null">and ai.district_id=#{queryVo.districtId}</if>
@@ -69,5 +79,8 @@
                          and la.phone like concat('%',#{queryVo.phone},'%')
                   </if>
            </where>
+           <if test="queryVo.expiringFrom != null">
+                  order by la.lease_end_date, la.id
+           </if>
     </select>
 </mapper>

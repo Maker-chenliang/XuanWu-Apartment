@@ -18,4 +18,7 @@ public class RoomQueryVo {
 
     @Schema(description = "公寓Id")
     private Long apartmentId;
+
+    @Schema(description = "仅查询可出租的房间")
+    private Boolean rentable;
 }

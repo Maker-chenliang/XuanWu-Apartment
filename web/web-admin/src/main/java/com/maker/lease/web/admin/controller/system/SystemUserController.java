@@ -15,8 +15,10 @@ import com.maker.lease.model.entity.SystemUser;
 import com.maker.lease.model.enums.BaseStatus;
 import com.maker.lease.model.enums.SystemUserType;
 import com.maker.lease.web.admin.service.SystemUserService;
+import com.maker.lease.web.admin.vo.system.user.PasswordConfirmationVo;
 import com.maker.lease.web.admin.vo.system.user.SystemUserItemVo;
 import com.maker.lease.web.admin.vo.system.user.SystemUserQueryVo;
+import com.maker.lease.web.admin.vo.system.user.SystemUserUpdateVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +29,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 
+/**
+ * 后台用户管理接口，包含个人信息维护与管理员用户管理。
+ */
 @Tag(name = "后台用户信息管理")
 @RequireIdentity({LoginIdentity.SUPER_ADMIN,LoginIdentity.ADMIN}) // 拦截普通用户
 @RestController
@@ -38,6 +43,7 @@ public class SystemUserController {
     @GetMapping("page")
     public Result<IPage<SystemUserItemVo>> page(@RequestParam long current, @RequestParam long size, SystemUserQueryVo queryVo) {
         IPage<SystemUserItemVo> page = new Page<>(current, size);
+        // 根据当前登录用户的身份决定列表是否排除管理员账号。
         boolean excludeAdmin=!LoginIdentity.isSuperAdmin(LoginUserHolder.getLoginUser().getUserIdentity());
         IPage<SystemUserItemVo> result= service.pageSystemUserByQuery(page,queryVo,excludeAdmin);
         return Result.ok(result);
@@ -64,7 +70,7 @@ public class SystemUserController {
     @Operation(summary = "修改个人信息")
     @RequireIdentity({LoginIdentity.SUPER_ADMIN, LoginIdentity.ADMIN, LoginIdentity.COMMON})
     @PostMapping("updateMyInfo")
-    public Result updateMyInfo(@Valid @RequestBody SystemUser systemUser) {
+    public Result updateMyInfo(@Valid @RequestBody SystemUserUpdateVo systemUser) {
         Long userId = LoginUserHolder.getLoginUser().getUserId();
 
         // id 以 token 为准，只改自己
@@ -86,20 +92,19 @@ public class SystemUserController {
 
 
         if (StringUtils.hasText(systemUser.getPassword())) {
-            systemUser.setPassword(DigestUtils.md5Hex(systemUser.getPassword()));
+            service.updateWithCurrentPassword(systemUser);
         } else {
             systemUser.setPassword(null);
+            service.updateById(systemUser);
         }
 
-
-        service.updateById(systemUser);
         return Result.ok();
     }
 
 
     @Operation(summary = "保存或更新后台用户信息")
     @PostMapping("saveOrUpdate")
-    public Result saveOrUpdate(@Valid @RequestBody SystemUser systemUser) {
+    public Result saveOrUpdate(@Valid @RequestBody SystemUserUpdateVo systemUser) {
         // 只有超管能把别的用户设置成超管,还要检查操作目标是不是管理员/超管
         LoginUser current = LoginUserHolder.getLoginUser();
         if (!LoginIdentity.isSuperAdmin(current.getUserIdentity())
@@ -113,6 +118,10 @@ public class SystemUserController {
             if (count > 0) throw new LeaseException(ResultCodeEnum.ADMIN_ACCOUNT_EXIST_ERROR);
         }
         if(systemUser.getPassword() != null){
+            if (current.getUserId().equals(systemUser.getId())) {
+                service.updateWithCurrentPassword(systemUser);
+                return Result.ok();
+            }
             systemUser.setPassword(DigestUtils.md5Hex(systemUser.getPassword()));
         }
         service.saveOrUpdate(systemUser);
@@ -130,9 +139,8 @@ public class SystemUserController {
 
     @DeleteMapping("deleteById")
     @Operation(summary = "根据ID删除后台用户信息")
-    public Result removeById(@RequestParam Long id) {
-        service.checkTarget(id);
-        service.removeById(id);
+    public Result removeById(@RequestParam Long id, @RequestBody PasswordConfirmationVo confirmation) {
+        service.deleteWithCurrentPassword(id, confirmation);
         return Result.ok();
     }
 

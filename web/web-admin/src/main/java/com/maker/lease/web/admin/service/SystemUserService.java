@@ -2,8 +2,10 @@ package com.maker.lease.web.admin.service;
 
 import com.maker.lease.common.result.Result;
 import com.maker.lease.model.entity.SystemUser;
+import com.maker.lease.web.admin.vo.system.user.PasswordConfirmationVo;
 import com.maker.lease.web.admin.vo.system.user.SystemUserItemVo;
 import com.maker.lease.web.admin.vo.system.user.SystemUserQueryVo;
+import com.maker.lease.web.admin.vo.system.user.SystemUserUpdateVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -21,4 +23,8 @@ public interface SystemUserService extends IService<SystemUser> {
     SystemUserItemVo getSystemUserById(Long id);
 
     void checkTarget(Long id);
+
+    void updateWithCurrentPassword(SystemUserUpdateVo systemUser);
+
+    void deleteWithCurrentPassword(Long id, PasswordConfirmationVo confirmation);
 }

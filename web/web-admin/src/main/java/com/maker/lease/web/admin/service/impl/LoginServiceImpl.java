@@ -62,7 +62,7 @@ public class LoginServiceImpl implements LoginService {
         String failCountStr=redisTemplate.opsForValue().get(limitKey);
         if(failCountStr!=null&&Integer.parseInt(failCountStr)>=MAX_FAIL_COUNT){
             Long expire=redisTemplate.getExpire(limitKey,TimeUnit.SECONDS);
-            throw new LeaseException(ResultCodeEnum.ADMIN_ACCOUNT_ERROR.getCode(),"密码错误次数过多，请"+expire+"秒后重试");
+            throw new LeaseException(ResultCodeEnum.ADMIN_ACCOUNT_ERROR.getCode(),"账号已被锁定，请"+expire+"秒后重试");
         }
 
         // 1.判断是否输入了验证码
