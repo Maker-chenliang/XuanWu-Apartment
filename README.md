@@ -1,23 +1,118 @@
-# 玄武公寓
+# 玄武公寓（XuanWu Apartment）
 
-| 目录 | 项目 | 本地运行 |
+玄武公寓是一套面向公寓运营人员和租客的长租管理系统，**本项目基于尚硅谷《尚庭公寓》课程项目开发**。仓库包含 Vue 管理端、租客端 H5 和 Spring Boot 后端。
+
+运营人员可以在后台发布房源、安排看房、管理租约。租客可以在 H5 筛选房间、预约看房、确认租约，并在租期内申请续约或退租。
+
+## 主要功能
+
+| 模块 | 功能 |
+| --- | --- |
+| 运营工作台 | 查看今日待看房数量、可出租房间数和 30 天内到期的租约，切换近 7 天或 30 天的看房趋势 |
+| 房源管理 | 维护公寓、房间、图片、设施、标签、杂费、租期和支付方式，控制房源上下架 |
+| 预约与租约 | 租客预约具体房间，运营人员登记带看结果、创建租约、处理续约和退租申请 |
+| 租客服务 | 手机验证码登录、按区域和租金筛选房源、查看房间详情和浏览历史、管理个人预约与租约 |
+| 账号与权限 | 管理客户、岗位和员工，按身份控制后台菜单和接口访问，记录操作日志 |
+
+例如，在工作台点击「30 天内到期」会打开租约管理页，自动带入租约状态和起止日期。运营人员可以直接查看需要跟进的租客和房间。
+
+## 项目结构
+
+```text
+XuanWu-Apartment/
+├── admin/                  管理端
+├── app/                    租客端 H5
+└── backend/                Maven 多模块后端
+    ├── model/              公共实体、枚举和数据库映射
+    ├── common/             统一响应、异常处理、JWT、缓存和公共配置
+    └── web/
+        ├── web-admin/      管理端接口，默认端口 8080
+        └── web-app/        租客端接口，默认端口 8081
+```
+
+## 技术栈
+
+| 层次 | 技术 |
+| --- | --- |
+| 管理端 | Vue 3、JavaScript、Element Plus、Pinia、Vue Router、Axios、Vite |
+| 租客端 | Vue 3、TypeScript、Vant、Pinia、Vue Router、Axios、Vite、高德地图 |
+| 后端 | JDK 21、Spring Boot 3.0.5、MyBatis-Plus 3.5.3.1、MySQL |
+| 缓存与认证 | Spring Cache、Redis、JWT、EasyCaptcha、阿里云短信服务 |
+| 存储与文档 | MinIO、Knife4j、springdoc-openapi |
+
+## 核心设计
+
+### 登录与权限
+
+管理端使用账号、密码和图形验证码登录，租客端使用手机号和短信验证码登录。两端通过 `access-token` 请求头传递 JWT。登录拦截器将当前用户写入 `LoginUserHolder`，在请求结束后清理上下文。
+
+管理端使用 `@RequireIdentity` 声明接口所需身份，方法上的声明优先于类上的声明。Redis 用于记录登录失败次数、限制短信发送频率和校验验证码。
+
+### 房源与缓存
+
+省市区、标签、支付方式等字典数据通过 Spring Cache 管理。租客端查询房间详情时优先读取 Redis。后台修改房间后，在数据库事务提交成功后清除对应缓存。公寓信息发生变化时，关联房间的详情缓存也会失效。
+
+### 统计与待办
+
+工作台按预约日期统计待看房和已看房记录，自动为没有预约的日期补零。可出租房间需要已发布，且没有处于签约待确认、已签约、退租待确认或续约待确认状态的租约。
+
+### 接口响应与日志
+
+后端使用 `Result<T>` 统一返回 `code`、`message` 和 `data`，由全局异常处理器集中处理业务异常和参数校验错误。管理端通过 AOP 记录操作耗时和异常信息，对敏感字段脱敏。操作日志和租客浏览历史均采用异步写入。
+
+## 本地运行
+
+### 1. 获取代码与准备环境
+
+```bash
+git clone https://github.com/Maker-chenliang/XuanWu-Apartment.git
+cd XuanWu-Apartment
+```
+
+准备 JDK 21、Maven、MySQL、Redis 和 MinIO。前端使用 Node.js 和 npm，两个前端共用开发环境时可选 Node.js 22.18 及以上的 22.x 版本。
+
+在 MySQL 中创建 `lease` 数据库并导入业务表。当前仓库未附完整初始化脚本。使用早期课程脚本时，请核对操作日志表 `operate_log` 和预约表的 `view_appointment.room_id` 字段。
+
+### 2. 配置并启动后端
+
+用 IntelliJ IDEA 打开 [backend/pom.xml](backend/pom.xml)，为两个启动类分别设置环境变量。
+
+| 适用服务 | 环境变量 |
+| --- | --- |
+| 两端数据库 | `DB_URL`（完整 JDBC 地址）、`DB_USERNAME`、`DB_PASSWORD` |
+| 两端认证和缓存 | `JWT_SECRET`（至少 32 字节的随机密钥）、`REDIS_HOST`（默认 localhost） |
+| 管理端图片存储 | `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET` |
+| 租客端短信服务 | `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`、`SMS_ENDPOINT`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE` |
+
+| 启动类 | 服务配置 | 本地接口文档 |
 | --- | --- | --- |
-| [admin](admin) | Vue 管理端 | 在目录中执行 `npm ci` 和 `npm run dev` |
-| [app](app) | Vue 租客端 | 在目录中执行 `npm ci` 和 `npm run dev` |
-| [backend](backend) | Spring Boot 后端 | 使用 JDK 21 和 Maven，分别启动 `AdminWebApplication`、`AppWebApplication` |
+| `AdminWebApplication` | [管理端配置](backend/web/web-admin/src/main/resources/application.yml) | [管理端 Knife4j](http://localhost:8080/doc.html) |
+| `AppWebApplication` | [租客端配置](backend/web/web-app/src/main/resources/application.yml) | [租客端 Knife4j](http://localhost:8081/doc.html) |
 
-## 前端本地配置
+### 3. 启动两个前端
 
-在两个前端目录中分别将 `.env.example` 复制为 `.env.local`，按需修改 `VITE_APP_BASE_URL`。管理端默认连接 8080，租客端默认连接 8081。
+首次运行时，分别将 [管理端配置示例](admin/.env.example) 和 [租客端配置示例](app/.env.example) 复制为各自目录下的 `.env.local`。通过 `VITE_APP_BASE_URL` 指定后端地址，默认分别连接 8080 和 8081 端口。
 
-租客端地图读取 `VITE_AMAP_MAP_KEY` 和 `VITE_AMAP_MAP_SECRET_KEY`。仅在本地填写。Vite 会把前端引用的变量打包进客户端，生产部署时应通过服务端代理保管高德安全密钥。
+在仓库根目录打开两个终端，分别执行以下命令。
 
-## 后端运行环境
+**管理端**
 
-准备 MySQL 的 `lease` 库、Redis 和相应业务表。两个服务的启动配置需要提供以下环境变量。
+```bash
+cd admin
+npm ci
+npm run dev
+```
 
-- 公共配置使用 `DB_URL`（完整 JDBC 地址）、`DB_USERNAME`、`DB_PASSWORD`、`JWT_SECRET`（至少 32 字节的随机密钥）。`REDIS_HOST` 默认使用 localhost。
-- 管理端文件存储使用 `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET`。
-- 租客端短信服务使用 `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`、`SMS_ENDPOINT`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`。
+**租客端 H5**
 
-数据库需包含 `operate_log` 表和 `view_appointment.room_id` 字段。
+```bash
+cd app
+npm ci
+npm run dev
+```
+
+打开各终端输出的本地地址。使用高德地图时，在 `app/.env.local` 中填写 `VITE_AMAP_MAP_KEY` 和 `VITE_AMAP_MAP_SECRET_KEY`。Vite 会将前端引用的变量打包进客户端，生产部署时应通过服务端代理保管高德安全密钥。
+
+## 项目来源
+
+感谢尚硅谷《尚庭公寓》课程提供的项目基础和教学资料。本仓库用于学习和实践公寓租赁业务的前后端开发。

@@ -1,13 +1,13 @@
-# 乐租租赁平台（lease）
+# 玄武公寓后端（lease）
 
-一个公寓长租管理平台的后端服务，采用 **双端分离** 架构：`web-admin` 面向运营人员的后台管理端，`web-app` 面向租客的移动端。
+本项目基于尚硅谷《尚庭公寓》课程项目开发。`web-admin` 为[管理端](../admin)提供运营接口，`web-app` 为[租客端 H5](../app)提供找房、预约和租约服务。
 
 ## 技术栈
 
 | 分类 | 技术 |
 |---|---|
 | 基础框架 | Spring Boot 3.0.5 / JDK 21 |
-| 持久层 | MyBatis-Plus 3.5.3 + MySQL |
+| 持久层 | MyBatis-Plus 3.5.3.1 + MySQL |
 | 缓存 | Spring Cache + Redis（注解缓存 / 验证码 / 登录防爆破） |
 | 认证 | JWT（jjwt）双端登录态 + ThreadLocal 用户上下文 |
 | 权限 | 自定义 `@RequireIdentity` 注解 + 拦截器（类/方法级声明式鉴权） |
@@ -20,7 +20,7 @@
 ## 模块结构
 
 ```
-lease
+backend
 ├── model          # 实体、枚举、数据库映射（被两端共用）
 ├── common         # 公共组件：统一响应、全局异常、JWT、登录上下文、
 │                  # Redis/Minio 配置、权限注解与拦截器、房间缓存
@@ -62,19 +62,7 @@ lease
 
 ## 快速启动
 
-依赖环境：JDK 21、MySQL、Redis、MinIO、阿里云短信账号（可选）。
+按[仓库首页的本地运行说明](../README.md#本地运行)准备数据库和环境变量，导入当前目录下的 `pom.xml`，使用 JDK 21 分别启动两个服务。
 
-```bash
-git clone https://github.com/Maker-chenliang/lease.git
-```
-
-1. 建库 `lease` 并导入表结构；
-2. 修改 `web/web-admin/src/main/resources/application.yml` 与 `web/web-app/src/main/resources/application.yml` 中的数据库/Redis/MinIO 连接信息（建议通过环境变量注入密钥）；
-3. 启动 `AdminWebApplication`（8080）与 `AppWebApplication`（8081）；
-4. 接口文档：`http://localhost:8080/doc.html`、`http://localhost:8081/doc.html`（Knife4j）。
-
-## 说明
-
-- 项目为学习/实战向的完整后端实现，前端不在本仓库内；
-- 数据库连接指向内网虚拟机 IP，本地运行请按需修改。
-- 目前扔在不断改进和完善，后续会加入agent。
+- `AdminWebApplication` 提供[管理端接口文档](http://localhost:8080/doc.html)。
+- `AppWebApplication` 提供[租客端接口文档](http://localhost:8081/doc.html)。
