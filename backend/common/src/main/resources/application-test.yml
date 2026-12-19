@@ -1,0 +1,9 @@
+# 测试环境通过日志框架输出 SQL，可用日志级别控制详细程度。
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+logging:
+  level:
+    com.maker.lease.web.admin.mapper: DEBUG
+    com.maker.lease.web.app.mapper: DEBUG

@@ -55,8 +55,7 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("@/views/userCenter/userCenter.vue"),
     meta: {
       title: "个人中心",
-      icon: "user-o",
-      isShowNavBar: true
+      icon: "user-o"
     }
   }
 ];

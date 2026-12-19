@@ -7,10 +7,11 @@ import request from "@/request";
  * 根据id更新租约状态
  * @param {number|string} id
  * @param {number} status 1签约待确认 2已签约 3已取消 4已到期 5退租待确认 6已退租 7续约待确认
+ * @param {number} expectedStatus 操作发起时页面显示的租约状态
  * @returns {Promise<{code:number, message:string}>}
  */
-export function updateAgreementStatusById(id, status) {
-  return request.post(`/admin/agreement/updateStatusById?id=${id}&status=${status}`)
+export function updateAgreementStatusById(id, status, expectedStatus) {
+  return request.post('/admin/agreement/updateStatusById', null, { params: { id, status, expectedStatus } })
 }
 
 /**

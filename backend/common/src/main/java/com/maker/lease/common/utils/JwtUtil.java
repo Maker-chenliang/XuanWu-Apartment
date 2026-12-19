@@ -15,12 +15,17 @@ public class JwtUtil {
     public static SecretKey secretKey = Keys.hmacShaKeyFor(System.getenv("JWT_SECRET").getBytes(StandardCharsets.UTF_8));
 
     public static String generateJwt(Long userId,String userName,String userIdentity){
+        return generateJwt(userId, userName, userIdentity, null);
+    } // 后端jwt生成，不传jwt版本号
+
+    public static String generateJwt(Long userId, String userName, String userIdentity, Integer authVersion) {
         String jwt = Jwts.builder()
                 .setExpiration(new Date(System.currentTimeMillis() + 3600000*24*10))
                 .setSubject("LOGIN_USER")
                 .claim("userId", userId)
                 .claim("userName", userName)
                 .claim("userIdentity", userIdentity)
+                .claim("authVersion", authVersion)
                 .signWith(secretKey, SignatureAlgorithm.HS256)
                 .compact();
         return jwt;
@@ -39,4 +44,8 @@ public class JwtUtil {
         }
     }
     //获取一个长期的jwt
+    public static void main(String[] args){
+        String superadmin = generateJwt(1L, "用户XXX", "APP_USER");
+        System.out.println(superadmin);
+    }
 }

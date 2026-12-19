@@ -13,4 +13,8 @@ public class LoginVo {
 
     @Schema(description = "短信验证码")
     private String code;
+
+    @Schema(description = "登录密码", accessMode = Schema.AccessMode.WRITE_ONLY)
+    @lombok.ToString.Exclude
+    private String password;
 }

@@ -26,5 +26,5 @@ public interface LeaseAgreementService extends IService<LeaseAgreement> {
     /**
      * 修改租约状态，带“一个房间只能有一份生效租约”校验
      */
-    void updateStatusById(Long id, LeaseStatus status);
+    void updateStatusById(Long id, LeaseStatus status,LeaseStatus expectedStatus);
 }

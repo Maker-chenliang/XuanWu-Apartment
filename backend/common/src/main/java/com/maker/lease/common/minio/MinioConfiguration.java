@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties(MinioProperties.class)
 /**
- * 条件注解 只有配置文件yml里存在 minio.endpoint 这个配置项时，这个配置类才生效；没有就整个跳过，连里面的 MinioClient Bean 都不创建，防止
- * 没配置 minio.endpoint 启动不起来。
+ * 条件注解 只有配置文件yml里存在 minio.endpoint 这个配置项时，这个配置类才生效
+ * 防止没配置 minio.endpoint 启动不起来。
  */
 @ConditionalOnProperty(name = "minio.endpoint")
 public class MinioConfiguration {

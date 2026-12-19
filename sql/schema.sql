@@ -160,6 +160,7 @@ CREATE TABLE `label_info` (
 
 CREATE TABLE `lease_agreement` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '租约id',
+  `app_user_id` bigint DEFAULT NULL COMMENT '换号后保留的租客账号关联',
   `phone` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '承租人手机号码',
   `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '承租人姓名',
   `identification_number` varchar(18) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '承租人身份证号码',
@@ -321,14 +322,16 @@ CREATE TABLE `system_user` (
 CREATE TABLE `user_info` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '用户id',
   `phone` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '手机号码（用做登录用户名）',
-  `password` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '密码',
+  `password` varchar(128) DEFAULT NULL COMMENT '用户密码哈希',
+  `auth_version` int NOT NULL DEFAULT 0 COMMENT '租客登录凭证版本',
   `avatar_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '头像url',
   `nickname` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '昵称',
   `status` tinyint DEFAULT '1' COMMENT '账号状态',
   `create_time` timestamp NULL DEFAULT NULL COMMENT '创建时间',
   `update_time` timestamp NULL DEFAULT NULL COMMENT '更新时间',
   `is_deleted` tinyint DEFAULT '0' COMMENT '是否删除',
-  PRIMARY KEY (`id`) USING BTREE
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_user_info_active_phone` ((IF(`is_deleted` = 0, `phone`, NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC COMMENT='用户信息表';
 
 CREATE TABLE `view_appointment` (

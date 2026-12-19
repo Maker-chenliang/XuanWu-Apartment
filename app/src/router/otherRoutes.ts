@@ -77,6 +77,20 @@ const routes: Array<RouteRecordRaw> = [
     }
   },
   {
+    name: "ChangePhone",
+    path: "/userCenter/phone",
+    component: () => import("@/views/userCenter/SecurityEditor.vue"),
+    props: { mode: "phone" },
+    meta: { title: "更换手机号", noCache: true }
+  },
+  {
+    name: "ChangePassword",
+    path: "/userCenter/password",
+    component: () => import("@/views/userCenter/SecurityEditor.vue"),
+    props: { mode: "password" },
+    meta: { title: "设置新密码", noCache: true }
+  },
+  {
     name: "Login",
     path: "/login",
     component: () => import("@/views/login/login.vue"),

@@ -15,7 +15,7 @@
             <RouterView />
           </div>
           <el-footer class="layout-footer">
-            <a class="footer-github" href="https://github.com/Maker-chenliang" target="_blank" rel="noopener noreferrer"
+            <a class="footer-github" href="https://github.com/Maker-chenliang/XuanWu-Apartment" target="_blank" rel="noopener noreferrer"
               title="GitHub">
               <span>Copyright©2026Maker-chenliang</span>
               <el-image :src="github" alt="" style="width: 18px; height: 18px;">

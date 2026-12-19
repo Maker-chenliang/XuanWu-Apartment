@@ -52,8 +52,8 @@ public class LeaseAgreementController {
 
     @Operation(summary = "根据id更新租约状态")
     @PostMapping("updateStatusById")
-    public Result updateStatusById(@RequestParam Long id, @RequestParam LeaseStatus status) {
-        service.updateStatusById(id, status);
+    public Result updateStatusById(@RequestParam Long id, @RequestParam LeaseStatus status,@RequestParam LeaseStatus expectedStatus) {
+        service.updateStatusById(id, status,expectedStatus);
         return Result.ok();
     }
 

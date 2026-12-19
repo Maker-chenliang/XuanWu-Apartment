@@ -1,5 +1,6 @@
 package com.maker.lease.web.app.vo.user;
 
+import com.maker.lease.model.entity.UserInfo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -14,5 +15,13 @@ public class UserInfoVo {
 
     @Schema(description = "用户头像")
     private String avatarUrl;
+
+    @Schema(description = "已脱敏的绑定手机号")
+    private String phone;
+
+    public static UserInfoVo from(UserInfo user) {
+        String phone = user.getPhone().replaceFirst("^(\\d{3})\\d{4}(\\d{4})$", "$1****$2");
+        return new UserInfoVo(user.getNickname(), user.getAvatarUrl(), phone);
+    }
 
 }

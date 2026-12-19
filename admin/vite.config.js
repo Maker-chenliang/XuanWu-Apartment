@@ -15,6 +15,7 @@ import {
 import process from 'node:process'
 import Icons from 'unplugin-icons/vite'
 import IconsResolver from 'unplugin-icons/resolver'
+import { codeInspectorPlugin } from 'code-inspector-plugin';
 export default defineConfig(({
   mode
 }) => {
@@ -23,6 +24,13 @@ export default defineConfig(({
   return {
     plugins: [
       vue(),
+      // 仅开发环境启用：点击页面元素跳转 VS Code
+      mode === 'development' && codeInspectorPlugin({
+        bundler: 'vite',
+        editor: 'code',
+        showSwitch: true,
+
+      }),
       AutoImport({
         imports: ['vue', 'vue-router', 'pinia'],
         resolvers: [ElementPlusResolver(), IconsResolver({

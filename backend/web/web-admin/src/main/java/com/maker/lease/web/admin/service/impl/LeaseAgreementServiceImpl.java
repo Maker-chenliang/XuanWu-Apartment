@@ -105,7 +105,7 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
 
     @Override
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
-    public void updateStatusById(Long id, LeaseStatus status) {
+    public void updateStatusById(Long id, LeaseStatus status,LeaseStatus expectedStatus) {
         LeaseAgreement agreement = getById(id);
         if (agreement == null) {
             throw new LeaseException(ResultCodeEnum.DATA_ERROR);
@@ -117,8 +117,11 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
         }
         LambdaUpdateWrapper<LeaseAgreement> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(LeaseAgreement::getId, id);
+        updateWrapper.eq(LeaseAgreement::getStatus, expectedStatus);
         updateWrapper.set(LeaseAgreement::getStatus, status);
-        update(updateWrapper);
+        if (!update(updateWrapper)) {
+            throw new LeaseException(ResultCodeEnum.LEASE_STATUS_CHANGED);
+        }
         Long apartmentId = agreement.getApartmentId();
         List<RoomInfo> roomInfos = roomInfoMapper.selectList(new LambdaQueryWrapper<RoomInfo>().eq(RoomInfo::getApartmentId, apartmentId));
         roomCache.evictByApartmentAfterCommit(roomInfos);
@@ -131,7 +134,7 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
         Long count = lambdaQuery()
                 .eq(LeaseAgreement::getRoomId, roomId)
                 .in(LeaseAgreement::getStatus, ACTIVE_STATUSES)
-                .ne(excludeId != null, LeaseAgreement::getId, excludeId)
+                .ne(excludeId != null, LeaseAgreement::getId, excludeId) // 排除自己操作的id
                 .count();
         if (count > 0) {
             throw new LeaseException(ResultCodeEnum.APP_ROOM_NOT_AVAILABLE);

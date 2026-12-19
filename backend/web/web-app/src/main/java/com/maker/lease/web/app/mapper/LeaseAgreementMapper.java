@@ -15,5 +15,9 @@ import java.util.List;
 */
 public interface LeaseAgreementMapper extends BaseMapper<LeaseAgreement> {
 
-    List<AgreementItemVo> getAgreementItemList(@Param("phone") String phone);
+    List<AgreementItemVo> getAgreementItemList(@Param("userId") Long userId);
+
+    boolean belongsTo(@Param("id") Long id, @Param("userId") Long userId);
+
+    int bindAgreements(@Param("phone") String phone, @Param("userId") Long userId); // 绑定原有租约
 }

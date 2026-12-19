@@ -1,0 +1,4 @@
+# 开发环境沿用原来的 SQL 控制台输出，便于本地调试。
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

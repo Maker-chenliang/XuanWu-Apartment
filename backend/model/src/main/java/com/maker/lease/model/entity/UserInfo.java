@@ -1,6 +1,6 @@
 package com.maker.lease.model.entity;
 
-import com.maker.lease.model.enums.BaseStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.maker.lease.model.enums.BaseStatus;
@@ -18,9 +18,15 @@ public class UserInfo extends BaseEntity {
     @TableField(value = "phone")
     private String phone;
 
-    @Schema(description = "密码")
+    @JsonIgnore
+    @lombok.ToString.Exclude
+    @Schema(hidden = true)
     @TableField(value = "password" ,select = false)
     private String password;
+
+    @JsonIgnore
+    @TableField(value = "auth_version", select = false)
+    private Integer authVersion;
 
     @Schema(description = "头像url")
     @TableField(value = "avatar_url")

@@ -1,6 +1,11 @@
 server:
   port: 8081
 spring:
+  application:
+    name: lease-app
+  profiles:
+    # 未指定环境时使用 dev。两端共用 common 模块下的 application-{环境}.yml。
+    default: dev
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     url: ${DB_URL}
@@ -19,15 +24,18 @@ spring:
   data:
     redis:
       host: ${REDIS_HOST:localhost}
-      port: 6379
-      database: 0
-
-mybatis-plus:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+      port: ${REDIS_PORT:6379}
+      # 管理端与租客端需要共享房源缓存，使用同一个 Redis 库。
+      database: ${REDIS_DATABASE:0}
 
 springdoc:
   default-flat-param-object: true
+
+minio:
+  access-key: ${MINIO_ACCESS_KEY:}
+  secret-key: ${MINIO_SECRET_KEY:}
+  bucket-name: ${MINIO_BUCKET:}
+  region: cn-north-1
 
 aliyun:
   sms:

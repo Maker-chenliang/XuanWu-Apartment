@@ -44,7 +44,9 @@ XuanWu-Apartment/
 
 ### 登录与权限
 
-管理端使用账号、密码和图形验证码登录，租客端使用手机号和短信验证码登录。两端通过 `access-token` 请求头传递 JWT。登录拦截器将当前用户写入 `LoginUserHolder`，在请求结束后清理上下文。
+管理端使用账号、密码和图形验证码登录，租客端支持手机号密码登录和短信验证码登录。两端通过 `access-token` 请求头传递 JWT。登录拦截器将当前用户写入 `LoginUserHolder`，在请求结束后清理上下文。
+
+租客在「个人中心 → 编辑资料」更换头像和昵称，在「账号安全」更换手机号或修改密码。换号需验证新旧两个号码，已有租约按租客账号保留，原合同联系方式不变。换号或改密后需要重新登录。
 
 管理端使用 `@RequireIdentity` 声明接口所需身份，方法上的声明优先于类上的声明。Redis 用于记录登录失败次数、限制短信发送频率和校验验证码。
 
@@ -73,6 +75,8 @@ cd XuanWu-Apartment
 
 在 MySQL 8 中创建名为 `lease` 的空数据库。先执行 [schema.sql](sql/schema.sql) 创建 29 张表，再执行 [data.sql](sql/data.sql) 导入基础数据和演示记录。请在同一连接中完整执行数据脚本。
 
+旧库升级时，尚未完成密码字段扩容和手机号唯一索引迁移的库先执行 [migrate_app_login.sql](sql/migrate_app_login.sql)，再执行 [migrate_app_profile.sql](sql/migrate_app_profile.sql)。每份脚本仅执行一次。用最新建表脚本创建的库可跳过这两步。
+
 **管理端演示账号**
 
 导入示例数据后，使用下表中的账号、密码和登录页的图形验证码登录。以下账号仅供本地演示，部署到可公开访问的环境前请修改密码。
@@ -94,8 +98,10 @@ cd XuanWu-Apartment
 | --- | --- |
 | 两端数据库 | `DB_URL`（完整 JDBC 地址）、`DB_USERNAME`、`DB_PASSWORD` |
 | 两端认证和缓存 | `JWT_SECRET`（至少 32 字节的随机密钥）、`REDIS_HOST`（默认 localhost） |
-| 管理端图片存储 | `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET` |
+| 管理端图片与租客端头像存储 | `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET` |
 | 租客端短信服务 | `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`、`SMS_ENDPOINT`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE` |
+
+为 `AppWebApplication` 单独配置上表中的 MinIO 变量。头像写入已有存储桶的 `avatars/` 目录，手机浏览器需能通过 `MINIO_ENDPOINT` 读取头像。
 
 | 启动类 | 服务配置 | 本地接口文档 |
 | --- | --- | --- |

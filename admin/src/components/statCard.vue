@@ -10,7 +10,7 @@
       </span>
     </div>
 
-    <!-- 加载期间用骨架占位，高度和真实内容一致，数字出来时卡片不会跳动 -->
+
     <el-skeleton v-if="loading" animated>
       <template #template>
         <el-skeleton-item variant="h1" style="width: 45%; height: 32px" />
@@ -47,7 +47,7 @@ const props = defineProps({
     type: String,
     default: ''
   },
-  // 标题右侧的图标，传 @element-plus/icons-vue 里的图标组件
+  // 标题右侧的图标
   icon: {
     type: [Object, Function],
     default: null
@@ -127,7 +127,7 @@ const typeStyle = computed(() => {
   outline-offset: 2px;
 }
 
-/* 系统设置了减少动效时，去掉上浮动画 */
+
 @media (prefers-reduced-motion: reduce) {
   .stat-card {
     transition: none;
@@ -162,7 +162,7 @@ const typeStyle = computed(() => {
   border-radius: 10px;
 }
 
-/* 数字用等宽数字，每秒变化或翻页时宽度不会抖动 */
+/* 数字用等宽数字*/
 .stat-card__value {
   margin-top: 16px;
   font-size: 32px;

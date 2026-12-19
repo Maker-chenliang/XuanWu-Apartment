@@ -174,7 +174,8 @@ const getNextStatus = (status) => {
 }
 
 const changeStatus = ((row) => {
-  const nextStatus = getNextStatus(row.status)
+  const { id, status: expectedStatus } = row
+  const nextStatus = getNextStatus(expectedStatus)
   if (nextStatus == null) return
   ElMessageBox.confirm(
     '确定执行该操作?',
@@ -186,7 +187,7 @@ const changeStatus = ((row) => {
     }
   )
     .then(async () => {
-      await updateAgreementStatusById(row.id, nextStatus)
+      await updateAgreementStatusById(id, nextStatus, expectedStatus)
       await loadTableData()
     })
 

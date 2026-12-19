@@ -13,8 +13,15 @@ import java.util.List;
 * @createDate 2023-07-26 11:12:39
 */
 public interface LeaseAgreementService extends IService<LeaseAgreement> {
+    /**
+    *获取个人租约
+     */
+    List<AgreementItemVo> getAgreementItemList(Long userId);
 
-    List<AgreementItemVo> getAgreementItemList(String phone);
+    /**
+     *判断租约归属
+     */
+    boolean belongsTo(Long id, Long userId);
 
     AgreementDetailVo getDetailById(Long id);
 }

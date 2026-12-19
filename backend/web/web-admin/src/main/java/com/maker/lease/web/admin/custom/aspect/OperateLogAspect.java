@@ -1,6 +1,7 @@
 package com.maker.lease.web.admin.custom.aspect;
 
 import com.alibaba.fastjson.JSON;
+import com.maker.lease.common.exception.LeaseException;
 import com.maker.lease.common.login.LoginUser;
 import com.maker.lease.common.login.LoginUserHolder;
 import com.maker.lease.common.result.Result;
@@ -77,10 +78,10 @@ public class OperateLogAspect {
             return result;
 
         } catch (Throwable e) {
-            // 业务失败也要记录
-            operateLog.setResultCode(500);
+            // 业务异常沿用业务码，系统异常统一记录 500。
+            operateLog.setResultCode(e instanceof LeaseException le ? le.getCode() : 500);
             operateLog.setErrorMsg(e.getMessage());
-            throw e;   // 继续抛给 GlobalExceptionHandler
+            throw e;
 
         } finally {
             operateLog.setCostTime(System.currentTimeMillis() - begin);

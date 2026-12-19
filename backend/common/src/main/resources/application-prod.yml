@@ -1,0 +1,4 @@
+# 生产环境关闭 MyBatis 的 SQL 和参数输出，保留应用日志与启动信息。
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl

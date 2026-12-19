@@ -32,6 +32,7 @@ public class Knife4jConfiguration {
     public GroupedOpenApi personAPI() {
         return GroupedOpenApi.builder().group("个人信息").
                 pathsToMatch(
+                        "/app/profile/**",
                         "/app/history/**",
                         "/app/appointment/**",
                         "/app/agreement/**"

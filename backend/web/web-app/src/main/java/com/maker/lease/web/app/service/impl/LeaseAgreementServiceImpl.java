@@ -44,8 +44,13 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
     private LeaseTermMapper leaseTermMapper;
 
     @Override
-    public List<AgreementItemVo> getAgreementItemList(String phone) {
-        return leaseAgreementMapper.getAgreementItemList(phone);
+    public List<AgreementItemVo> getAgreementItemList(Long userId) {
+        return leaseAgreementMapper.getAgreementItemList(userId);
+    }
+
+    @Override
+    public boolean belongsTo(Long id, Long userId) {
+        return leaseAgreementMapper.belongsTo(id, userId);
     }
 
     @Override

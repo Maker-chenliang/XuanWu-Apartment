@@ -44,10 +44,12 @@ public enum ResultCodeEnum {
     APP_ACCOUNT_DISABLED_ERROR(507, "该用户已被禁用"),
     APP_ACCESS_FORBIDDEN(508, "无访问权限"),
     APP_ROOM_NOT_AVAILABLE(509, "房间已出租或不可预约"),
+    LEASE_STATUS_CHANGED(510,"租约状态已变化，请刷新后重试" ),
 
 
     TOKEN_EXPIRED(601, "token过期"),
     TOKEN_INVALID(602, "token非法");
+
 
 
     private final Integer code;

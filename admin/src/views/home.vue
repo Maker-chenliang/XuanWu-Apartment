@@ -326,7 +326,6 @@ onMounted(loadOverview)
 }
 
 .dashboard-metrics :deep(.stat-card--link:hover) {
-  border-color: var(--admin-accent);
   box-shadow: 0 5px 16px rgb(31 76 153 / 8%);
 }
 
