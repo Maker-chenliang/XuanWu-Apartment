@@ -17,7 +17,7 @@
           aria-label="预览头像"
           @click="showImagePreview([avatar])"
         >
-          <img :src="avatar" alt="个人头像" @error="imageFailed = true" />
+          <img :src="avatar" alt="个人头像" @error="avatar = defaultAvatar" />
         </button>
         <button class="name" @click="openProfile">
           <strong>{{ userStore.userInfo?.nickname || "租客" }}</strong>
@@ -109,7 +109,8 @@
 </template>
 
 <script setup lang="ts" name="UserCenter">
-import { computed, onDeactivated, onMounted, ref, watch } from "vue";
+import { onActivated, onDeactivated, ref, watch } from "vue";
+import { getAvatar } from "@/api/user";
 import { showImagePreview, showToast } from "vant";
 import { useRouter } from "vue-router";
 import { useUserStore } from "@/store/modules/user";
@@ -123,18 +124,44 @@ const userStore = useUserStore();
 const editing = ref(false);
 const show = ref(false);
 const busy = ref(false);
-const imageFailed = ref(false);
-const avatar = computed(
-  () => (!imageFailed.value && userStore.userInfo?.avatarUrl) || defaultAvatar
-);
+const avatar = ref(defaultAvatar);
+const retry = ref(0);
 watch(
-  () => userStore.userInfo?.avatarUrl,
-  () => {
-    imageFailed.value = false;
-  }
+  [() => userStore.userInfo?.avatarUrl, retry],
+  async ([url], previous, onCleanup) => {
+    avatar.value = defaultAvatar;
+    if (!url) return;
+    const match = url.match(/\/avatars\/\d+\/([a-f0-9-]{36})\.jpg$/i);
+    if (!match) {
+      avatar.value = url;
+      return;
+    }
+    let active = true;
+    let objectUrl: string | undefined;
+    onCleanup(() => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    });
+    try {
+      const image = await getAvatar(match[1]);
+      if (!active) return;
+      if (image.type === "image/jpeg") {
+        objectUrl = URL.createObjectURL(image);
+        avatar.value = objectUrl;
+      } else {
+        avatar.value = url;
+      }
+    } catch {
+      if (active) avatar.value = url;
+    }
+  },
+  { immediate: true }
 );
 
-onMounted(() => {
+let firstVisit = true;
+onActivated(() => {
+  if (!firstVisit && avatar.value === defaultAvatar) retry.value++;
+  firstVisit = false;
   userStore.GetInfoAction().catch(() => undefined);
 });
 onDeactivated(() => {

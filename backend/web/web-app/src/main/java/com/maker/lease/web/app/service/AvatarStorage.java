@@ -3,9 +3,14 @@ package com.maker.lease.web.app.service;
 import com.maker.lease.common.exception.LeaseException;
 import com.maker.lease.common.minio.MinioProperties;
 import com.maker.lease.common.result.ResultCodeEnum;
+import io.minio.BucketExistsArgs;
+import io.minio.GetObjectArgs;
+import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.SetBucketPolicyArgs;
+import io.minio.errors.ErrorResponseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -30,6 +35,42 @@ import java.util.UUID;
 public class AvatarStorage {
     private final ObjectProvider<MinioClient> clients;
     private final ObjectProvider<MinioProperties> settings;
+    private static final String AVATAR_POLICY = """
+            {
+              "Version":"2012-10-17",
+              "Statement":[{
+                "Effect":"Allow",
+                "Principal":{"AWS":["*"]},
+                "Action":["s3:GetObject"],
+                "Resource":["arn:aws:s3:::%s/avatars/*"]
+              }]
+            }
+            """;
+
+    private synchronized void prepareBucket(MinioClient client, String bucket) throws Exception {
+        if (!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
+            try {
+                client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+            } catch (ErrorResponseException exception) {
+                if (!"BucketAlreadyOwnedByYou".equals(exception.errorResponse().code())) {
+                    throw exception;
+                }
+            }
+        }
+        client.setBucketPolicy(SetBucketPolicyArgs.builder().bucket(bucket)
+                .config(AVATAR_POLICY.formatted(bucket)).build());
+    }
+
+    public byte[] read(Long userId, UUID imageId) {
+        String object = "avatars/" + userId + "/" + imageId + ".jpg";
+        try (var input = clients.getObject().getObject(GetObjectArgs.builder()
+                .bucket(settings.getObject().getBucketName()).object(object).build())) {
+            return input.readAllBytes();
+        } catch (Exception exception) {
+            log.warn("头像读取失败，用户 ID {}", userId, exception);
+            throw new LeaseException(ResultCodeEnum.DATA_ERROR.getCode(), "头像读取失败");
+        }
+    }
 
     public String upload(Long userId, MultipartFile file) {
         byte[] image = normalize(file);
@@ -43,7 +84,9 @@ public class AvatarStorage {
             throw new LeaseException(ResultCodeEnum.FILE_UPLOAD_ERROR);
         }
         try {
-            clients.getObject().putObject(PutObjectArgs.builder().bucket(properties.getBucketName())
+            MinioClient client = clients.getObject();
+            prepareBucket(client, properties.getBucketName());
+            client.putObject(PutObjectArgs.builder().bucket(properties.getBucketName())
                     .object(object).contentType("image/jpeg")
                     .stream(new ByteArrayInputStream(image), image.length, -1).build());
             return url;

@@ -1,4 +1,4 @@
-import http from "@/utils/http";
+import http, { service } from "@/utils/http";
 import type {
   loginQueryInterface,
   PasswordChange,
@@ -38,6 +38,12 @@ export function resetPassword(params: PasswordSetup) {
  */
 export function getUserInfo() {
   return http.get<UserInfoInterface>(`/app/info`);
+}
+
+export function getAvatar(imageId: string) {
+  return service.get<Blob, Blob>(`/app/profile/avatar/${imageId}`, {
+    responseType: "blob"
+  });
 }
 
 export function saveProfile(nickname: string, avatar?: Blob) {

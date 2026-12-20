@@ -2,6 +2,7 @@ package com.maker.lease.web.app.controller.user;
 
 import com.maker.lease.common.login.LoginUserHolder;
 import com.maker.lease.common.result.Result;
+import com.maker.lease.web.app.service.AvatarStorage;
 import com.maker.lease.web.app.service.LoginService;
 import com.maker.lease.web.app.service.UserInfoService;
 import com.maker.lease.web.app.vo.user.PasswordChange;
@@ -14,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @Tag(name = "个人资料")
 @RestController
 @RequestMapping("/app/profile")
@@ -21,6 +24,13 @@ import org.springframework.web.bind.annotation.*;
 public class ProfileController {
     private final UserInfoService users;
     private final LoginService login;
+    private final AvatarStorage avatars;
+
+    @GetMapping(value = "/avatar/{imageId}", produces = MediaType.IMAGE_JPEG_VALUE)
+    @Operation(summary = "读取当前租客头像")
+    public byte[] avatar(@PathVariable UUID imageId) {
+        return avatars.read(LoginUserHolder.getLoginUser().getUserId(), imageId);
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "保存头像和昵称")

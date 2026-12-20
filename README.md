@@ -101,7 +101,7 @@ cd XuanWu-Apartment
 | 管理端图片与租客端头像存储 | `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET` |
 | 租客端短信服务 | `ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`、`SMS_ENDPOINT`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE` |
 
-为 `AppWebApplication` 单独配置上表中的 MinIO 变量。头像写入已有存储桶的 `avatars/` 目录，手机浏览器需能通过 `MINIO_ENDPOINT` 读取头像。
+为 `AppWebApplication` 单独配置上表中的 MinIO 变量，使用专用桶（例如 `lease-app`）。上传时自动创建缺失的桶，并将该桶的匿名策略设为仅允许读取 `avatars/*`。请勿与管理端共用存储桶。App 通过登录后的头像接口读取图片，手机无需直接连接 MinIO。
 
 | 启动类 | 服务配置 | 本地接口文档 |
 | --- | --- | --- |
