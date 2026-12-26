@@ -1,6 +1,10 @@
 <template>
+  <BackBar floating fallback="/search" />
   <van-skeleton :row="20" :loading="!roomDetailInfo?.id">
-    <div class="page-container">
+    <div
+      class="page-container"
+      :class="{ 'no-photos': !roomDetailInfo.graphVoList?.length }"
+    >
       <!--  轮播图-->
       <van-swipe class="my-swipe" :autoplay="3000" indicator-color="white">
         <van-swipe-item
@@ -206,6 +210,7 @@
   </van-skeleton>
 </template>
 <script setup lang="ts">
+import BackBar from "@/components/NavBar/BackBar.vue";
 import {
   getRoomDetailById,
   getWaitingAppointmentId,
@@ -296,6 +301,10 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="less">
+.no-photos {
+  padding-top: calc(3.5rem + env(safe-area-inset-top));
+}
+
 .base-info-title {
   //background-color: var(--van-primary-background-color);
   font-weight: bold;

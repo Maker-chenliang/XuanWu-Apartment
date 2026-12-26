@@ -1,6 +1,9 @@
 <template>
+  <BackBar fallback="/myAppointment" />
   <van-skeleton :row="20" :loading="!roomDetailInfo?.id">
-    <div class="page-container min-h-[100vh] py-[15px]">
+    <div
+      class="page-container min-h-[calc(100vh-3rem-env(safe-area-inset-top))] py-[15px]"
+    >
       <!--    预约房间-->
       <div>
         <div class="base-info-title main-container py-[4px]">预约房间</div>
@@ -91,7 +94,13 @@
               />
             </van-cell-group>
             <div class="mt-[50px] main-container">
-              <van-button round block type="primary" native-type="submit">
+              <van-button
+                round
+                block
+                type="primary"
+                native-type="submit"
+                :loading="submitting"
+              >
                 {{ formData.id ? "重新预约" : "预约看房" }}
               </van-button>
             </div>
@@ -103,6 +112,7 @@
   </van-skeleton>
 </template>
 <script setup lang="ts">
+import BackBar from "@/components/NavBar/BackBar.vue";
 import {
   getRoomDetailById,
   getAppointmentDetailById,
@@ -183,13 +193,26 @@ const onConfirmAppointmentTimeHandle = (date: any) => {
   showTime.value = false;
 };
 // 提交表单
-async function onSubmit(values: any) {
-  console.log("submit", values);
-  await saveOrUpdateAppointment(formData.value);
-  showToast("操作成功");
-  route.query.roomId
-    ? await router.replace("/myAppointment")
-    : await router.back();
+const submitting = ref(false);
+async function onSubmit() {
+  if (submitting.value) return;
+  submitting.value = true;
+  try {
+    const appointment = formData.value;
+    await saveOrUpdateAppointment({
+      ...appointment,
+      id:
+        appointment.appointmentStatus === AppointmentStatus.WAITING
+          ? appointment.id
+          : undefined,
+      appointmentStatus: AppointmentStatus.WAITING
+    });
+    showToast("操作成功");
+    if (route.query.roomId) await router.replace("/myAppointment");
+    else router.back();
+  } finally {
+    submitting.value = false;
+  }
 }
 
 //#endregion

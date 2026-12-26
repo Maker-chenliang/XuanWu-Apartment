@@ -47,21 +47,30 @@ public class LeaseAgreementController {
         }
         LambdaUpdateWrapper<LeaseAgreement> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(LeaseAgreement::getId, id);
+        if (leaseStatus == LeaseStatus.SIGNED) {
+            updateWrapper.eq(LeaseAgreement::getStatus, LeaseStatus.SIGNING);
+        }
         updateWrapper.set(LeaseAgreement::getStatus, leaseStatus);
-        service.update(updateWrapper);
+        if (!service.update(updateWrapper)) {
+            return Result.build(null, ResultCodeEnum.LEASE_STATUS_CHANGED);
+        }
         return Result.ok();
     }
 
     @Operation(summary = "保存或更新租约", description = "用于续约")
     @PostMapping("saveOrUpdate")
     public Result saveOrUpdate(@RequestBody LeaseAgreement leaseAgreement) {
-        if (leaseAgreement.getId() == null) {
-            leaseAgreement.setPhone(LoginUserHolder.getLoginUser().getUsername());
-        } else if (!service.belongsTo(leaseAgreement.getId(), LoginUserHolder.getLoginUser().getUserId())) {
-            return Result.build(null, ResultCodeEnum.APP_ACCESS_FORBIDDEN);
-        } else {
-            leaseAgreement.setPhone(null);
+        if (leaseAgreement.getStatus() == LeaseStatus.SIGNED) {
+            return updateStatusById(leaseAgreement.getId(), LeaseStatus.SIGNED);
         }
+        if (leaseAgreement.getStatus() == LeaseStatus.RENEWING) {
+            service.saveRenewal(leaseAgreement, LoginUserHolder.getLoginUser());
+            return Result.ok();
+        }
+        if (leaseAgreement.getId() == null || !service.belongsTo(leaseAgreement.getId(), LoginUserHolder.getLoginUser().getUserId())) {
+            return Result.build(null, ResultCodeEnum.APP_ACCESS_FORBIDDEN);
+        }
+        leaseAgreement.setPhone(null);
         service.saveOrUpdate(leaseAgreement);
         return Result.ok();
     }

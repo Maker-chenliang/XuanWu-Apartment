@@ -1,213 +1,221 @@
 <template>
-  <van-skeleton :row="20" :loading="!agreementDetailInfo?.roomId">
-    <div class="page-container min-h-[100vh] py-[15px]">
-      <!--    签约公寓-->
-      <div>
-        <div class="base-info-title main-container py-[4px]">签约公寓</div>
-        <div class="my-[5px] px-[20px]">
-          <van-card @click="goApartmentDetail()" class="rounded-xl shadow">
-            <!--      title-->
-            <template #title>
-              <h2 class="text-[16px] font-bold mt-[25px] ml-[25px]">
-                {{ `${agreementDetailInfo.apartmentName}` }}
-              </h2>
-            </template>
-            <!--    thumb-->
-            <template #thumb>
-              <van-image
-                class="w-full h-full object-cover"
-                :src="
-                  agreementDetailInfo.apartmentGraphVoList?.[0]?.url || '失败'
-                "
-              >
-                <template v-slot:error>加载失败</template>
-                <template v-slot:loading>
-                  <van-loading type="spinner" size="20" />
-                </template>
-              </van-image>
-            </template>
-          </van-card>
-        </div>
-      </div>
-      <!--    签约房间-->
-      <div>
-        <div class="base-info-title main-container py-[4px]">签约房间</div>
-        <div class="my-[5px] px-[20px]">
-          <van-card @click="goRoomDetail()" class="rounded-xl shadow">
-            <!--      title-->
-            <template #title>
-              <h2 class="text-[16px] font-bold mt-[25px] ml-[25px]">
-                {{ `${agreementDetailInfo.roomNumber}房间` }}
-              </h2>
-            </template>
-            <!--    thumb-->
-            <template #thumb>
-              <van-image
-                class="w-full h-full object-cover"
-                :src="agreementDetailInfo.roomGraphVoList?.[0]?.url || '失败'"
-              >
-                <template v-slot:error>加载失败</template>
-                <template v-slot:loading>
-                  <van-loading type="spinner" size="20" />
-                </template>
-              </van-image>
-            </template>
-          </van-card>
-        </div>
-      </div>
-      <!--    承租人信息-->
-      <div>
-        <div class="base-info-title main-container py-[4px]">签约房间</div>
-        <div class="main-container my-[5px]">
-          <div class="rounded-xl shadow overflow-hidden">
-            <van-row>
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="姓名"
-                  v-model="agreementDetailInfo.name"
-                ></van-field>
-              </van-col>
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="手机号"
-                  v-model="agreementDetailInfo.phone"
-                ></van-field>
-              </van-col>
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="身份证号"
-                  v-model="agreementDetailInfo.identificationNumber"
-                ></van-field>
-              </van-col>
-            </van-row>
-          </div>
-        </div>
-      </div>
-      <!--    租约详情-->
-      <div>
-        <div class="base-info-title main-container py-[4px]">租约详情</div>
-        <div class="main-container my-[5px]">
-          <div class="rounded-xl shadow overflow-hidden">
-            <van-row>
-              <!--          租期-->
-              <van-col span="24">
-                <van-field
-                  v-model="leaseTermInfo.text"
-                  is-link
-                  readonly
-                  name="picker"
-                  label-width="70px"
-                  label="租期"
-                  placeholder="点击选择租期"
-                  @click="isAllowEdit && (showPickerLeaseTerm = true)"
-                />
-                <van-popup v-model:show="showPickerLeaseTerm" position="bottom">
-                  <van-picker
-                    title="租期"
-                    :columns="leaseTermColumns"
-                    @confirm="onConfirmLeaseTerm"
-                    @cancel="showPickerLeaseTerm = false"
-                  />
-                </van-popup>
-              </van-col>
-              <!--          合同租期-->
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="合同租期"
-                  v-model="leaseDate"
-                ></van-field>
-              </van-col>
-              <!--          身份证号-->
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="身份证号"
-                  v-model="agreementDetailInfo.identificationNumber"
-                ></van-field>
-              </van-col>
-              <!--          租金-->
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="租金"
-                  v-model="rentText"
-                ></van-field>
-              </van-col>
-              <!--          押金-->
-              <van-col span="24">
-                <van-field
-                  readonly
-                  label-width="70px"
-                  label="押金(元)"
-                  v-model="depositText"
-                ></van-field>
-              </van-col>
-              <!--          支付方式-->
-              <van-col span="24">
-                <van-field
-                  v-model="paymentTypeInfo.text"
-                  is-link
-                  readonly
-                  name="picker"
-                  label-width="70px"
-                  label="支付方式"
-                  placeholder="点击选择支付方式"
-                  @click="isAllowEdit && (showPickerPaymentType = true)"
-                />
-                <van-popup
-                  v-model:show="showPickerPaymentType"
-                  position="bottom"
+  <BackBarPage fallback="/myAgreement">
+    <van-skeleton :row="20" :loading="!agreementDetailInfo?.roomId">
+      <div class="page-container min-h-full py-[15px]">
+        <!--    签约公寓-->
+        <div>
+          <div class="base-info-title main-container py-[4px]">签约公寓</div>
+          <div class="my-[5px] px-[20px]">
+            <van-card @click="goApartmentDetail()" class="rounded-xl shadow">
+              <!--      title-->
+              <template #title>
+                <h2 class="text-[16px] font-bold mt-[25px] ml-[25px]">
+                  {{ `${agreementDetailInfo.apartmentName}` }}
+                </h2>
+              </template>
+              <!--    thumb-->
+              <template #thumb>
+                <van-image
+                  class="w-full h-full object-cover"
+                  :src="
+                    agreementDetailInfo.apartmentGraphVoList?.[0]?.url || '失败'
+                  "
                 >
-                  <van-picker
-                    title="支付方式"
-                    :columns="paymentTypeColumns"
-                    @confirm="onConfirmPaymentType"
-                    @cancel="showPickerLeaseTerm = false"
-                  />
-                </van-popup>
-              </van-col>
-            </van-row>
+                  <template v-slot:error>加载失败</template>
+                  <template v-slot:loading>
+                    <van-loading type="spinner" size="20" />
+                  </template>
+                </van-image>
+              </template>
+            </van-card>
           </div>
         </div>
+        <!--    签约房间-->
+        <div>
+          <div class="base-info-title main-container py-[4px]">签约房间</div>
+          <div class="my-[5px] px-[20px]">
+            <van-card @click="goRoomDetail()" class="rounded-xl shadow">
+              <!--      title-->
+              <template #title>
+                <h2 class="text-[16px] font-bold mt-[25px] ml-[25px]">
+                  {{ `${agreementDetailInfo.roomNumber}房间` }}
+                </h2>
+              </template>
+              <!--    thumb-->
+              <template #thumb>
+                <van-image
+                  class="w-full h-full object-cover"
+                  :src="agreementDetailInfo.roomGraphVoList?.[0]?.url || '失败'"
+                >
+                  <template v-slot:error>加载失败</template>
+                  <template v-slot:loading>
+                    <van-loading type="spinner" size="20" />
+                  </template>
+                </van-image>
+              </template>
+            </van-card>
+          </div>
+        </div>
+        <!--    承租人信息-->
+        <div>
+          <div class="base-info-title main-container py-[4px]">签约房间</div>
+          <div class="main-container my-[5px]">
+            <div class="rounded-xl shadow overflow-hidden">
+              <van-row>
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="姓名"
+                    v-model="agreementDetailInfo.name"
+                  ></van-field>
+                </van-col>
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="手机号"
+                    v-model="agreementDetailInfo.phone"
+                  ></van-field>
+                </van-col>
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="身份证号"
+                    v-model="agreementDetailInfo.identificationNumber"
+                  ></van-field>
+                </van-col>
+              </van-row>
+            </div>
+          </div>
+        </div>
+        <!--    租约详情-->
+        <div>
+          <div class="base-info-title main-container py-[4px]">租约详情</div>
+          <div class="main-container my-[5px]">
+            <div class="rounded-xl shadow overflow-hidden">
+              <van-row>
+                <!--          租期-->
+                <van-col span="24">
+                  <van-field
+                    v-model="leaseTermInfo.text"
+                    :is-link="isAllowEdit"
+                    readonly
+                    name="picker"
+                    label-width="70px"
+                    label="租期"
+                    placeholder="点击选择租期"
+                    @click="isAllowEdit && (showPickerLeaseTerm = true)"
+                  />
+                  <van-popup
+                    v-model:show="showPickerLeaseTerm"
+                    position="bottom"
+                  >
+                    <van-picker
+                      title="租期"
+                      :columns="leaseTermColumns"
+                      @confirm="onConfirmLeaseTerm"
+                      @cancel="showPickerLeaseTerm = false"
+                    />
+                  </van-popup>
+                </van-col>
+                <!--          合同租期-->
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="合同租期"
+                    v-model="leaseDate"
+                  ></van-field>
+                </van-col>
+                <!--          身份证号-->
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="身份证号"
+                    v-model="agreementDetailInfo.identificationNumber"
+                  ></van-field>
+                </van-col>
+                <!--          租金-->
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="租金"
+                    v-model="rentText"
+                  ></van-field>
+                </van-col>
+                <!--          押金-->
+                <van-col span="24">
+                  <van-field
+                    readonly
+                    label-width="70px"
+                    label="押金(元)"
+                    v-model="depositText"
+                  ></van-field>
+                </van-col>
+                <!--          支付方式-->
+                <van-col span="24">
+                  <van-field
+                    v-model="paymentTypeInfo.text"
+                    :is-link="isAllowEdit"
+                    readonly
+                    name="picker"
+                    label-width="70px"
+                    label="支付方式"
+                    placeholder="点击选择支付方式"
+                    @click="isAllowEdit && (showPickerPaymentType = true)"
+                  />
+                  <van-popup
+                    v-model:show="showPickerPaymentType"
+                    position="bottom"
+                  >
+                    <van-picker
+                      title="支付方式"
+                      :columns="paymentTypeColumns"
+                      @confirm="onConfirmPaymentType"
+                      @cancel="showPickerLeaseTerm = false"
+                    />
+                  </van-popup>
+                </van-col>
+              </van-row>
+            </div>
+          </div>
+        </div>
+        <!--    按钮-->
+        <div class="main-container py-[20px]">
+          <van-button
+            v-if="isAllowEdit"
+            :loading="submitting"
+            type="primary"
+            block
+            round
+            class="m-t-20"
+            @click="submitHandle"
+          >
+            {{ isAddRenew ? "确认续约" : "保存" }}
+          </van-button>
+          <!--      确认签约-->
+          <van-button
+            v-if="isConfirmAgreement"
+            :loading="submitting"
+            type="primary"
+            block
+            round
+            class="m-t-20"
+            @click="submitHandle"
+          >
+            确认签约
+          </van-button>
+        </div>
       </div>
-      <!--    按钮-->
-      <div class="main-container py-[20px]">
-        <van-button
-          v-if="isAllowEdit && isRenew"
-          type="primary"
-          block
-          round
-          class="m-t-20"
-          @click="submitHandle"
-        >
-          {{ isAddRenew ? "确认续约" : "保存" }}
-        </van-button>
-        <!--      确认签约-->
-        <van-button
-          v-if="isConfirmAgreement"
-          type="primary"
-          block
-          round
-          class="m-t-20"
-          @click="submitHandle"
-        >
-          确认签约
-        </van-button>
-      </div>
-    </div>
-  </van-skeleton>
+    </van-skeleton>
+  </BackBarPage>
 </template>
 <script setup lang="ts">
+import BackBarPage from "@/components/NavBar/BackBarPage.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import dayjs from "dayjs";
 import type {
@@ -218,6 +226,7 @@ import type {
 import { useRoute, useRouter } from "vue-router";
 import { showToast } from "vant";
 import {
+  confirmAgreement,
   getAgreementDetailById,
   getPaymentListByRoomId,
   getTermListByRoomId,
@@ -226,14 +235,13 @@ import {
 import { AgreementSource, AgreementStatus } from "@/enums/constEnums";
 const route = useRoute();
 const router = useRouter();
-// 是否允许修改
-const isAllowEdit = ref(route.query.isEdit === "true");
-// 是否是新增续约
-const isRenew = ref(route.query.isRenew === "true");
-
-const isAddRenew = ref(route.query.isAdd === "true");
-// 是否确认签约
-const isConfirmAgreement = ref(route.query.isConfirm === "true");
+const isConfirmAgreement = route.query.isConfirm === "true";
+const isAllowEdit =
+  !isConfirmAgreement &&
+  route.query.isEdit === "true" &&
+  route.query.isRenew === "true";
+const isAddRenew = isAllowEdit && route.query.isAdd === "true";
+const submitting = ref(false);
 // 公寓的详情信息
 const agreementDetailInfo = ref<Partial<AgreementDetailInterface>>({
   id: "",
@@ -278,28 +286,22 @@ const leaseTermInfo = ref({
   text: "",
   value: ""
 });
-// 监视leaseTermInfo的变化
 watch(
-  leaseTermInfo,
-  newValue => {
-    if (newValue) {
-      console.log("newValue", newValue);
-      // 重赋值租期
-      agreementDetailInfo.value.leaseTermId = newValue.value;
-      agreementDetailInfo.value.leaseTermMonthCount = +newValue.text.slice(
-        0,
-        -1
-      );
-      agreementDetailInfo.value.leaseTermUnit = newValue.text.slice(-1);
-      //   重新计算起止日期
-      agreementDetailInfo.value.leaseEndDate = dayjs(
-        agreementDetailInfo.value.leaseStartDate
-      )
-        .add(agreementDetailInfo.value.leaseTermMonthCount as number, "month")
-        .format("YYYY-MM-DD");
-    }
-  },
-  { immediate: true, deep: true }
+  () => leaseTermInfo.value.value,
+  termId => {
+    const agreement = agreementDetailInfo.value;
+    if (!isAllowEdit || termId === agreement.leaseTermId) return;
+    const term = leaseTermList.value.find(
+      item => String(item.id) === String(termId)
+    );
+    if (!term) return;
+    agreement.leaseTermId = term.id;
+    agreement.leaseTermMonthCount = Number(term.monthCount);
+    agreement.leaseTermUnit = term.unit;
+    agreement.leaseEndDate = dayjs(agreement.leaseStartDate)
+      .add(agreement.leaseTermMonthCount, "month")
+      .format("YYYY-MM-DD");
+  }
 );
 // 租期的列表
 const leaseTermList = ref<TermInfoInterface[]>([]);
@@ -392,35 +394,22 @@ const getAgreementDetailHandle = async () => {
   // 单独支付方式相关
   paymentTypeInfo.value.text = data.paymentTypeName as string;
   paymentTypeInfo.value.value = data.paymentTypeId as string;
-  //   如果是续约，允许修改，
-  if (isAllowEdit.value) {
-    // 重新计算起止日期
-    // 结束日期变成开始日期
-    agreementDetailInfo.value.leaseStartDate =
-      agreementDetailInfo.value.leaseEndDate;
-    // 结束日期变成开始日期+租期
-    agreementDetailInfo.value.leaseEndDate = dayjs(
-      agreementDetailInfo.value.leaseStartDate
-    )
-      .add(agreementDetailInfo.value.leaseTermMonthCount as number, "month")
+  if (isAddRenew) {
+    agreementDetailInfo.value.id = undefined;
+    agreementDetailInfo.value.leaseStartDate = data.leaseEndDate;
+    agreementDetailInfo.value.leaseEndDate = dayjs(data.leaseEndDate)
+      .add(data.leaseTermMonthCount, "month")
       .format("YYYY-MM-DD");
-    //   重置租约状态
     agreementDetailInfo.value.status = AgreementStatus.RENEW_TO_BE_CONFIRMED;
-    //   重置租约来源
     agreementDetailInfo.value.sourceType = AgreementSource.RENEW;
   }
-  //   如果是新增的续约,重置id为空
-  isAddRenew.value && (agreementDetailInfo.value.id = "");
-  //   如果是确认签约，修改状态为已签约，等待确认
-  isConfirmAgreement.value &&
-    (agreementDetailInfo.value.status = AgreementStatus.SIGNED);
 };
 // 更正租期和支付方式
 const correctLeaseTermAndPaymentType = () => {
   // 修正租期，如果不存在就改为数组第一项
   let targetTerm =
     leaseTermList.value.find(
-      item => item.id === agreementDetailInfo.value.leaseTermId
+      item => String(item.id) === String(agreementDetailInfo.value.leaseTermId)
     ) || leaseTermList.value[0];
   if (targetTerm) {
     console.log("targetTerm", targetTerm);
@@ -430,7 +419,8 @@ const correctLeaseTermAndPaymentType = () => {
   //   修正支付方式，如果不存在就改为数组第一项
   let targetPaymentType =
     paymentTypeList.value.find(
-      item => item.id === agreementDetailInfo.value.paymentTypeId
+      item =>
+        String(item.id) === String(agreementDetailInfo.value.paymentTypeId)
     ) || paymentTypeList.value[0];
   if (targetPaymentType) {
     console.log("targetPaymentType", targetPaymentType);
@@ -454,47 +444,47 @@ const goRoomDetail = () => {
 };
 // 续约,修改
 const submitHandle = async () => {
-  console.log("确认签约");
+  if (submitting.value) return;
+  submitting.value = true;
   try {
-    // 租期时长不能小于支付方式月份长度
-    let leaseTermMonthCount =
-      leaseTermList.value.find(
-        item => item.id === agreementDetailInfo.value.leaseTermId
-      )?.monthCount || 0;
-
-    console.log(leaseTermList.value);
-    console.log(agreementDetailInfo.value);
-    console.log("=============================");
-    console.log("租期长度：" + leaseTermMonthCount);
-
-    let paymentTypeMonthCount =
-      paymentTypeList.value.find(
-        item => item.id === agreementDetailInfo.value.paymentTypeId
-      )?.payMonthCount || 0;
-
-    console.log("支付月份长度：" + paymentTypeMonthCount);
-
-    if (+leaseTermMonthCount < +paymentTypeMonthCount) {
-      showToast({
-        type: "fail",
-        message: "租期时长不能小于支付方式月份长度"
+    const agreement = agreementDetailInfo.value;
+    if (isConfirmAgreement) {
+      if (!agreement.id) return;
+      await confirmAgreement(agreement.id);
+    } else if (isAllowEdit) {
+      const term = leaseTermList.value.find(
+        item => String(item.id) === String(agreement.leaseTermId)
+      );
+      const payment = paymentTypeList.value.find(
+        item => String(item.id) === String(agreement.paymentTypeId)
+      );
+      if (!term || !payment) return showToast("请选择租期和支付方式");
+      if (+term.monthCount < +payment.payMonthCount)
+        return showToast("租期时长不能小于支付方式月份长度");
+      await saveOrUpdateAgreement({
+        id: agreement.id,
+        roomId: agreement.roomId,
+        leaseStartDate: agreement.leaseStartDate,
+        leaseTermId: term.id,
+        paymentTypeId: payment.id,
+        status: AgreementStatus.RENEW_TO_BE_CONFIRMED,
+        sourceType: AgreementSource.RENEW
       });
-      return;
     }
-
-    await saveOrUpdateAgreement(agreementDetailInfo.value);
     showToast({ type: "success", message: "操作成功" });
     router.back();
   } catch (error) {
     console.log(error);
+  } finally {
+    submitting.value = false;
   }
 };
 onMounted(async () => {
   route.query.id && (await getAgreementDetailHandle());
+  if (!isAllowEdit) return;
   await getLeaseTermListHandle();
   await getPaymentTypeListHandle();
-  //  如果允许修改，修正租期和支付方式
-  isAllowEdit.value && correctLeaseTermAndPaymentType();
+  correctLeaseTermAndPaymentType();
 });
 </script>
 

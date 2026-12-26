@@ -8,6 +8,8 @@ export {}
 declare module '@vue/runtime-core' {
   export interface GlobalComponents {
     ApartmentCard: typeof import('./src/components/ApartmentCard/ApartmentCard.vue')['default']
+    BackBar: typeof import('./src/components/NavBar/BackBar.vue')['default']
+    BackBarPage: typeof import('./src/components/NavBar/BackBarPage.vue')['default']
     LoadingButton: typeof import('./src/components/LoadingButton/LoadingButton.vue')['default']
     NavBar: typeof import('./src/components/NavBar/index.vue')['default']
     PullDownRefreshContainer: typeof import('./src/components/PullDownRefreshContainer/PullDownRefreshContainer.vue')['default']

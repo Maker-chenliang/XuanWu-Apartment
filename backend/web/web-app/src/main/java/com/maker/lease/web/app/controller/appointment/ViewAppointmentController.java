@@ -2,6 +2,7 @@ package com.maker.lease.web.app.controller.appointment;
 
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.maker.lease.common.login.LoginUserHolder;
 import com.maker.lease.common.result.Result;
 import com.maker.lease.common.result.ResultCodeEnum;
@@ -19,6 +20,8 @@ import com.maker.lease.web.app.vo.appointment.AppointmentItemVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,13 +39,9 @@ public class ViewAppointmentController {
     private LeaseAgreementService leaseAgreementService;
     @Operation(summary = "保存或更新看房预约")
     @PostMapping("/saveOrUpdate")
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Result saveOrUpdate(@RequestBody ViewAppointment viewAppointment) {
-        // 加个并发防重复提交
-
         Long userId = LoginUserHolder.getLoginUser().getUserId();
-        if (viewAppointment.getId() == null) {
-            viewAppointment.setAppointmentStatus(AppointmentStatus.WAITING);
-        }
         // 现在只有房间详情页能预约，roomId 必填
         if (viewAppointment.getRoomId() == null) {
             return Result.build(null, ResultCodeEnum.PARAM_ERROR);
@@ -54,10 +53,15 @@ public class ViewAppointmentController {
             if (old == null || !Objects.equals(old.getUserId(), userId)) {
                 return Result.build(null, ResultCodeEnum.APP_ACCESS_FORBIDDEN);
             }
+            if (old.getAppointmentStatus() != AppointmentStatus.WAITING) {
+                viewAppointment.setId(null);
+            }
         }
+        viewAppointment.setAppointmentStatus(AppointmentStatus.WAITING);
 
         // 房间 id 以数据库房间记录为准
-        RoomInfo room = roomInfoService.getById(viewAppointment.getRoomId());
+        RoomInfo room = roomInfoService.getOne(new LambdaQueryWrapper<RoomInfo>()
+                .eq(RoomInfo::getId, viewAppointment.getRoomId()).last("FOR UPDATE"));
         if (room == null) {
             return Result.build(null, ResultCodeEnum.DATA_ERROR);
         }
@@ -83,7 +87,6 @@ public class ViewAppointmentController {
                 .eq(ViewAppointment::getRoomId, viewAppointment.getRoomId())
                 .eq(ViewAppointment::getAppointmentStatus, AppointmentStatus.WAITING);
 
-        // 重新预约 = 更新自己那条，排除自己
         if (viewAppointment.getId() != null) {
             wrapper.ne(ViewAppointment::getId, viewAppointment.getId());
         }
@@ -93,7 +96,15 @@ public class ViewAppointmentController {
         }
 
         viewAppointment.setUserId(userId);
-        service.saveOrUpdate(viewAppointment);
+        boolean saved = viewAppointment.getId() == null
+                ? service.save(viewAppointment)
+                : service.update(viewAppointment, new LambdaUpdateWrapper<ViewAppointment>()
+                        .eq(ViewAppointment::getId, viewAppointment.getId())
+                        .eq(ViewAppointment::getUserId, userId)
+                        .eq(ViewAppointment::getAppointmentStatus, AppointmentStatus.WAITING));
+        if (!saved) {
+            return Result.build(null, ResultCodeEnum.DATA_ERROR);
+        }
         return Result.ok();
     }
 

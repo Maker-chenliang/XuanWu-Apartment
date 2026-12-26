@@ -1,24 +1,6 @@
 <template>
   <main class="security" :class="{ night: useDarkMode() }">
-    <header>
-      <button
-        type="button"
-        aria-label="返回个人中心"
-        :disabled="saving"
-        @click="back"
-      >
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path
-            d="M16 3 7 12l9 9"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </button>
-    </header>
+    <BackBar :disabled="saving" />
     <form @submit.prevent="save">
       <h1>{{ mode === "phone" ? "更换手机号" : "设置新密码" }}</h1>
       <div class="intro">
@@ -174,7 +156,7 @@
         </ul>
       </template>
       <van-button
-        type="success"
+        color="#277941"
         native-type="submit"
         block
         class="submit"
@@ -194,6 +176,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import BackBar from "@/components/NavBar/BackBar.vue";
 import { showToast } from "vant";
 import { changePassword, changePhone, sendProfileCode } from "@/api/user";
 import type { ProfileCodePurpose } from "@/api/user/types";
@@ -235,11 +218,6 @@ onMounted(() => {
   if (!userStore.userInfo?.phone)
     userStore.GetInfoAction().catch(() => undefined);
 });
-
-function back() {
-  if (router.options.history.state.back === "/userCenter") router.back();
-  else router.replace("/userCenter");
-}
 
 function toggleMethod() {
   bySms.value = !bySms.value;
@@ -352,7 +330,7 @@ async function save() {
   background: var(--page);
   min-height: 100vh;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
   color: var(--ink);
   font-size: 1rem;
 }
@@ -364,18 +342,9 @@ async function save() {
   --quiet: #aaaab0;
   --placeholder: #818186;
 }
-header,
 form {
   max-width: 34rem;
   margin: auto;
-}
-header button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 3rem;
-}
-form {
   background: var(--paper);
   padding: 1.35rem var(--gutter) 1rem;
 }

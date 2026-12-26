@@ -360,6 +360,9 @@ input {
 input::placeholder {
   font-size: 0.875rem;
 }
+input::-ms-reveal {
+  display: none;
+}
 button {
   font-weight: 500;
   cursor: pointer;

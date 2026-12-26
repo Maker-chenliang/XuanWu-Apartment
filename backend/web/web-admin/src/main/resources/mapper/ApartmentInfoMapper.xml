@@ -54,7 +54,7 @@
              on ai.id = tc.apartment_id
                  left join
              (select apartment_id,
-                     count(*) cnt
+                     count(distinct room_id) cnt
               from lease.lease_agreement
               where is_deleted = 0
                 and status in (2, 5)

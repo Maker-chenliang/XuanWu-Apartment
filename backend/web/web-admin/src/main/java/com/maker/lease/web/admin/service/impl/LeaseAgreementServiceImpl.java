@@ -8,6 +8,7 @@ import com.maker.lease.common.exception.LeaseException;
 import com.maker.lease.common.redis.RoomCache;
 import com.maker.lease.common.result.ResultCodeEnum;
 import com.maker.lease.model.entity.*;
+import com.maker.lease.model.enums.LeaseSourceType;
 import com.maker.lease.model.enums.LeaseStatus;
 import com.maker.lease.web.admin.mapper.*;
 import com.maker.lease.web.admin.service.LeaseAgreementService;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 import static com.maker.lease.model.enums.LeaseStatus.SIGNING;
 
@@ -51,6 +53,8 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
     private LeaseTermMapper leaseTermMapper;
     @Autowired
     private RoomCache roomCache;
+    @Autowired
+    private UserInfoMapper userInfoMapper;
 
     @Override
     public AgreementVo getAgreementVoById(Long id) {
@@ -112,7 +116,14 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
         }
         // 仍然先锁房间行，拿到锁之后再查是否有别的生效租约
         roomInfoMapper.selectByIdForUpdate(agreement.getRoomId());
-        if (ACTIVE_STATUSES.contains(status)) {
+        if (expectedStatus == LeaseStatus.RENEWING && status == LeaseStatus.SIGNED) {
+            LeaseAgreement renewal = getById(id);
+            if (renewal == null || renewal.getStatus() != LeaseStatus.RENEWING
+                    || !Objects.equals(renewal.getRoomId(), agreement.getRoomId())) {
+                throw new LeaseException(ResultCodeEnum.LEASE_STATUS_CHANGED);
+            }
+            checkRenewal(renewal);
+        } else if (ACTIVE_STATUSES.contains(status)) {
             checkRoomHasNoActiveLease(agreement.getRoomId(), id);
         }
         LambdaUpdateWrapper<LeaseAgreement> updateWrapper = new LambdaUpdateWrapper<>();
@@ -125,6 +136,45 @@ public class LeaseAgreementServiceImpl extends ServiceImpl<LeaseAgreementMapper,
         Long apartmentId = agreement.getApartmentId();
         List<RoomInfo> roomInfos = roomInfoMapper.selectList(new LambdaQueryWrapper<RoomInfo>().eq(RoomInfo::getApartmentId, apartmentId));
         roomCache.evictByApartmentAfterCommit(roomInfos);
+    }
+
+    private void checkRenewal(LeaseAgreement renewal) {
+        if (renewal.getSourceType() != LeaseSourceType.RENEW || renewal.getLeaseStartDate() == null
+                || renewal.getLeaseEndDate() == null || !renewal.getLeaseEndDate().after(renewal.getLeaseStartDate())) {
+            throw new LeaseException(ResultCodeEnum.PARAM_ERROR);
+        }
+        List<LeaseAgreement> active = lambdaQuery()
+                .eq(LeaseAgreement::getRoomId, renewal.getRoomId())
+                .ne(LeaseAgreement::getId, renewal.getId())
+                .in(LeaseAgreement::getStatus, ACTIVE_STATUSES)
+                .orderByDesc(LeaseAgreement::getLeaseEndDate).list();
+        if (active.isEmpty()) {
+            return;
+        }
+        if (!renewal.getLeaseStartDate().equals(active.getFirst().getLeaseEndDate())) {
+            throw new LeaseException(ResultCodeEnum.APP_ROOM_NOT_AVAILABLE);
+        }
+        for (LeaseAgreement previous : active) {
+            if (previous.getStatus() != LeaseStatus.SIGNED || previous.getLeaseEndDate() == null
+                    || previous.getLeaseEndDate().after(renewal.getLeaseStartDate())
+                    || !sameTenant(previous, renewal)) {
+                throw new LeaseException(ResultCodeEnum.APP_ROOM_NOT_AVAILABLE);
+            }
+        }
+    }
+
+    private boolean sameTenant(LeaseAgreement previous, LeaseAgreement renewal) {
+        Long previousUser = previous.getAppUserId();
+        Long renewalUser = renewal.getAppUserId();
+        if (previousUser != null && renewalUser != null) {
+            return previousUser.equals(renewalUser);
+        }
+        if (previousUser == null && renewalUser == null) {
+            return previous.getPhone() != null && previous.getPhone().equals(renewal.getPhone());
+        }
+        return userInfoMapper.exists(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, previousUser != null ? previousUser : renewalUser)
+                .eq(UserInfo::getPhone, previousUser == null ? previous.getPhone() : renewal.getPhone()));
     }
 
     /**

@@ -1,10 +1,10 @@
 package com.maker.lease.model.entity;
 
-import com.maker.lease.model.enums.LeaseSourceType;
-import com.maker.lease.model.enums.LeaseStatus;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.maker.lease.model.enums.LeaseSourceType;
 import com.maker.lease.model.enums.LeaseStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -19,6 +19,10 @@ import java.util.Date;
 public class LeaseAgreement extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
+
+    @JsonIgnore
+    @TableField(value = "app_user_id", updateStrategy = FieldStrategy.NEVER)
+    private Long appUserId;
 
     @Schema(description = "承租人手机号码")
     @TableField(value = "phone")

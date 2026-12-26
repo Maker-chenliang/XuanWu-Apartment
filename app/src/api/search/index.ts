@@ -1,4 +1,5 @@
 import http from "@/utils/http";
+import { AgreementStatus } from "@/enums/constEnums";
 import type {
   AgreementDetailInterface,
   AgreementItemInterface,
@@ -141,6 +142,12 @@ export function getAgreementDetailById(id: number | string) {
   return http.get<AgreementDetailInterface>(
     `/app/agreement/getDetailById?id=${id}`
   );
+}
+
+export function confirmAgreement(id: number | string) {
+  return http.post<void>("/app/agreement/updateStatusById", undefined, {
+    params: { id, leaseStatus: AgreementStatus.SIGNED }
+  });
 }
 
 /**

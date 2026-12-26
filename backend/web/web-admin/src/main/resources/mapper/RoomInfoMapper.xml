@@ -49,8 +49,12 @@
                ai.is_release  apart_is_release
 
         from lease.room_info ri
-                 left join lease.lease_agreement la
-                           on ri.id = la.room_id and la.is_deleted = 0 and la.status in (2, 5)
+                 left join (
+                     select room_id, min(lease_end_date) as lease_end_date
+                     from lease.lease_agreement
+                     where is_deleted = 0 and status in (2, 5)
+                     group by room_id
+                 ) la on ri.id = la.room_id
                  left join lease.apartment_info ai on ri.apartment_id = ai.id and ai.is_deleted = 0
         <where >
             ri.is_deleted = 0

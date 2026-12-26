@@ -1,5 +1,6 @@
 package com.maker.lease.web.app.service;
 
+import com.maker.lease.common.login.LoginUser;
 import com.maker.lease.model.entity.LeaseAgreement;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.maker.lease.web.app.vo.agreement.AgreementDetailVo;
@@ -22,6 +23,8 @@ public interface LeaseAgreementService extends IService<LeaseAgreement> {
      *判断租约归属
      */
     boolean belongsTo(Long id, Long userId);
+
+    void saveRenewal(LeaseAgreement request, LoginUser tenant);
 
     AgreementDetailVo getDetailById(Long id);
 }

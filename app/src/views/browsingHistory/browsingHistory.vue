@@ -1,26 +1,29 @@
 <template>
-  <div class="main-container">
-    <PullDownRefreshContainer
-      :request="getHistoryListHandler"
-      ref="pullDownRefreshContainerRef"
-      class="min-h-[70vh]"
-    >
-      <template v-if="roomList?.length">
-        <RoomCard v-for="item in roomList" :key="item.id" :data="item">
-          <template #tags>
-            <div>
-              <span class="text-[12px] --van-gray-6">{{
-                item.browseTime
-              }}</span>
-            </div>
-          </template>
-        </RoomCard>
-      </template>
-    </PullDownRefreshContainer>
-  </div>
+  <BackBarPage>
+    <div class="main-container">
+      <PullDownRefreshContainer
+        :request="getHistoryListHandler"
+        ref="pullDownRefreshContainerRef"
+        class="min-h-[70vh]"
+      >
+        <template v-if="roomList?.length">
+          <RoomCard v-for="item in roomList" :key="item.id" :data="item">
+            <template #tags>
+              <div>
+                <span class="text-[12px] --van-gray-6">{{
+                  item.browseTime
+                }}</span>
+              </div>
+            </template>
+          </RoomCard>
+        </template>
+      </PullDownRefreshContainer>
+    </div>
+  </BackBarPage>
 </template>
 
 <script setup lang="ts">
+import BackBarPage from "@/components/NavBar/BackBarPage.vue";
 import { ref } from "vue";
 import { getHistoryList } from "@/api/search";
 import PullDownRefreshContainer from "@/components/PullDownRefreshContainer/PullDownRefreshContainer.vue";
