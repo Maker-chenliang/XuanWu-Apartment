@@ -1,53 +1,50 @@
 <template>
-  <div class="container">
-    <div class="header">
-      <button
-        type="button"
-        class="sidebar-toggle"
-        aria-controls="admin-sidebar"
-        :aria-expanded="!isCollapse"
-        :aria-label="isCollapse ? '展开导航' : '收起导航'"
-        @click="emit('toggle')"
-      >
-        <el-icon><Expand v-if="isCollapse" /><Fold v-else /></el-icon>
+  <div class="header">
+    <RouterLink :to="HOME_URL" class="header-brand" aria-label="玄武公寓首页" @click="emit('navigate', HOME_URL)">
+      <img :src="logoUrl" width="42" height="32" alt="" />
+      <span>玄武公寓</span>
+    </RouterLink>
+
+    <el-select
+      class="menu-search"
+      popper-class="admin-menu-search"
+      model-value=""
+      placeholder="搜索菜单"
+      aria-label="搜索菜单"
+      filterable
+      default-first-option
+      :show-arrow="false"
+      :offset="8"
+      @change="navigateToMenu"
+    >
+      <template #prefix>
+        <el-icon><Search /></el-icon>
+      </template>
+      <el-option v-for="item in menuOptions" :key="item.path" :label="item.title" :value="item.path" />
+    </el-select>
+
+    <el-dropdown
+      trigger="click"
+      placement="bottom-end"
+      popper-class="admin-account-menu"
+      :show-arrow="false"
+      @command="handleCommand"
+    >
+      <button class="user-trigger" type="button" aria-label="账号菜单">
+        <el-avatar :size="30" :src="user.avatarUrl">
+          <el-icon><UserFilled /></el-icon>
+        </el-avatar>
+        <span class="user-name">{{ user.name }}</span>
+        <el-icon><ArrowDown /></el-icon>
       </button>
-      <div class="user-info">
-        <el-dropdown trigger="click" @command="handleCommand">
-          <span class="user-trigger">
-            <el-avatar :size="40" :src="user.avatarUrl">
-              <el-icon>
-                <UserFilled />
-              </el-icon>
-            </el-avatar>
-            <span>{{ user.name }}</span>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="profile">个人信息</el-dropdown-item>
-              <el-dropdown-item command="password">修改密码</el-dropdown-item>
-              <el-dropdown-item command="logout">退出</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </div>
-    <div class="tabs-row">
-      <keep-alive>
-        <el-tabs v-model="HeaderTabsActiveName" type="card" class="handleTabs" @tab-click="handlePathSwitch" closable
-          @tab-remove="removeHeaderTabsList">
-          <el-tab-pane v-for="(item, index) in HeaderTabsList" :key="index" :name="item.path">
-            <template #label>
-              <span class="tab-label">
-                <el-icon v-if="tabIcons[item.path]">
-                  <component :is="tabIcons[item.path]" />
-                </el-icon>
-                {{ item.topic }}
-              </span>
-            </template>
-          </el-tab-pane>
-        </el-tabs>
-      </keep-alive>
-    </div>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item command="profile" :icon="User">个人中心</el-dropdown-item>
+          <el-dropdown-item command="password" :icon="Lock">修改密码</el-dropdown-item>
+          <el-dropdown-item command="logout" :icon="SwitchButton">退出登录</el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
 
     <el-dialog v-model="profileVisible" title="个人信息" width="500" @closed="handleProfileClosed">
       <el-form ref="profileFormRef" :model="profileForm" :rules="profileRules" label-width="100px">
@@ -113,43 +110,38 @@
   </div>
 </template>
 <script setup>
-import {
-  Expand,
-  Fold,
-  OfficeBuilding,
-  Key,
-  Operation,
-  Clock,
-  Document,
-  User,
-  Postcard,
-  UserFilled,
-  Plus,
-} from '@element-plus/icons-vue'
+import { ArrowDown, Lock, Plus, Search, SwitchButton, User, UserFilled } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
-import { ref, reactive, onMounted, watch, computed } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
-import { removeHeaderTabs, resetHeaderTabs, state, updateTabsActiveName } from '@/stores/state';
+import { resetHeaderTabs } from '@/stores/state';
 import { useUserStore } from '@/stores/user';
-import { LOGIN_URL } from '@/config/config';
+import { HOME_URL, LOGIN_URL } from '@/config/config';
 import { getMyInfo, isUsernameAvailable, updateMyInfo } from '@/api/system/staffManagement';
 import { getUserInfo } from '@/api/login/adminLoginManagement';
 import { uploadFile } from '@/api/apartment/apartment';
-import GridIcon from '@/components/GridIcon.vue'
+import logoUrl from '@/assets/icons/logo3.png'
+import { menuIcons } from './menuIcons'
 
 defineOptions({ name: 'AdminHeader' })
 
-defineProps({
-  isCollapse: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const emit = defineEmits(['toggle'])
+const emit = defineEmits(['navigate'])
 
 const router = useRouter()
 const userStore = useUserStore()
+
+const menuOptions = computed(() => {
+  const role = userStore.roleType
+  return Object.keys(menuIcons).flatMap((path) => {
+    const { title, roles } = router.resolve(path).meta
+    return title && (!roles || roles.includes(role)) ? [{ path, title }] : []
+  })
+})
+
+function navigateToMenu(path) {
+  emit('navigate', path)
+  router.push(path)
+}
 
 const handleCommand = (command) => {
   if (command == 'logout') {
@@ -166,17 +158,6 @@ const handleCommand = (command) => {
 
 }
 
-const tabIcons = {
-  '/index': GridIcon,
-  '/apartmentManagement/apartmentManagement': OfficeBuilding,
-  '/apartmentManagement/roomManagement': Key,
-  '/apartmentManagement/attributeManagement/attributeManagement': Operation,
-  '/leaseManagement/appointManagement': Clock,
-  '/leaseManagement/agreementManagement': Document,
-  '/customerManagement': User,
-  '/system/postManagement': Postcard,
-  '/system/staffsManagement': UserFilled,
-}
 const user = computed(() => userStore.userInfo)
 
 
@@ -376,125 +357,150 @@ async function submitProfile() {
 }
 
 
-const HeaderTabsActiveName = ref('')
-const HeaderTabsList = computed(() => {
-  const role = userStore.roleType
-  return state.HeaderTabs.filter((tab) => {
-    const roles = router.resolve(tab.path).meta.roles
-    return !roles || roles.includes(role)
-  })
-})
-
-onMounted(() => {
-  HeaderTabsActiveName.value = state.TabsActiveName
-
-})
-
-watch(() => state.TabsActiveName, (val) => {
-  HeaderTabsActiveName.value = val
-})
-
-const handlePathSwitch = (targetName) => {
-  let name = targetName.props.name;
-  updateTabsActiveName(name)
-  HeaderTabsActiveName.value = name;
-  // 手动跳转
-  router.push({
-    path: name
-  })
-}
-// 删除tabs触发
-const removeHeaderTabsList = (targetName) => {
-  removeHeaderTabs(targetName)
-  setTimeout(() => {
-    // 利用定时器达到延时方法，防止HeaderTabsActiveName还未变就执行下面的跳转
-    router.push({
-      path: HeaderTabsActiveName.value
-    })
-  }, 0)
-}
-
 </script>
 <style scoped>
-.container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-/* 上半：折叠按钮 + 用户信息 */
 .header {
-  height: 60%;
   display: flex;
+  height: 100%;
   align-items: center;
+  gap: 14px;
+  font-family: var(--nav-font);
+  color: #191919;
 }
 
-.user-info {
-  margin-left: auto;
-  display: flex;
+.header-brand {
+  display: inline-flex;
+  flex: none;
+  width: 232px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header-brand img {
+  object-fit: contain;
+}
+
+.menu-search {
+  width: clamp(160px, 16vw, 220px);
+  min-width: 0;
+  margin-right: auto;
+  --el-color-primary: var(--nav-active);
+}
+
+.menu-search :deep(.el-select__wrapper) {
+  padding: 0 10px;
+  background: #f3f3f3;
+  box-shadow: none;
+}
+
+.menu-search :deep(.el-select__prefix) {
+  font-size: 16px;
+}
+
+.menu-search :deep(.el-select__wrapper.is-focused) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--nav-active), 0 0 0 2px rgb(64 158 255 / 18%);
+}
+
+.menu-search :deep(.is-focused .el-icon) {
+  color: var(--nav-active);
+}
+
+:global(.admin-menu-search.el-popper),
+:global(.admin-account-menu.el-popper) {
+  font-family: 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 16%);
+}
+
+:global(.admin-menu-search .el-select-dropdown__item),
+:global(.admin-account-menu .el-dropdown-menu__item) {
+  height: 30px;
+  line-height: 30px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #191919;
+}
+
+:global(.admin-account-menu .el-dropdown-menu) {
+  min-width: 132px;
+  padding: 5px 6px;
+  --el-dropdown-menuItem-hover-fill: #f3f3f3;
+  --el-dropdown-menuItem-hover-color: #191919;
+}
+
+:global(.admin-account-menu .el-dropdown-menu__item) {
+  height: 28px;
+  line-height: 28px;
+  margin: 1px 0;
+  padding: 0 8px;
+  border-radius: 3px;
+}
+
+:global(.admin-account-menu .el-dropdown-menu__item .el-icon) {
+  font-size: 16px;
+  margin-right: 8px;
+}
+
+:global(.admin-menu-search .el-select-dropdown__item.is-hovering) {
+  color: #409eff;
+  background: #ecf5ff;
 }
 
 .user-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
-  font-size: larger;
-}
-
-/* 下半：标签页 */
-.tabs-row {
-  height: 40%;
-  min-width: 0;
-  display: flex;
-  align-items: flex-end;
-}
-
-.handleTabs {
-  width: 100%;
-}
-
-
-
-/* el-tabs__header 默认有 15px 下边距，留着会悬空，去掉才能贴底；
-   卡片模式整条下边框也去掉 */
-.handleTabs :deep(.el-tabs__header) {
-  margin-bottom: 0;
-  border-bottom: none;
-}
-
-
-.handleTabs :deep(.el-tabs__header .el-tabs__nav) {
-  border: none;
-}
-
-
-
-
-.tab-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.sidebar-toggle {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  color: var(--admin-muted);
-  font-size: 18px;
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: 9px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #191919;
+  font: 14px var(--nav-font);
   cursor: pointer;
 }
 
-.sidebar-toggle:hover {
-  color: var(--admin-accent);
-  background: var(--admin-accent-soft);
+.user-trigger:hover {
+  background: #f3f3f3;
+}
+
+.user-name {
+  max-width: min(32vw, 220px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .header-brand {
+    width: auto;
+  }
+
+  .menu-search {
+    flex: 1;
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 540px) {
+  .header {
+    gap: 10px;
+  }
+
+  .user-name,
+  .user-trigger > .el-icon {
+    display: none;
+  }
+
+  .user-trigger {
+    padding-inline: 0;
+  }
 }
 
 :deep(.el-dialog__header) {

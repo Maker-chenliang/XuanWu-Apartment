@@ -1,15 +1,16 @@
 <template>
   <div class="common-layout" :class="{ 'nav-expanded': !isCollapse }" @keydown.esc="closeMobileNav">
+    <el-header class="layout-header" height="56px">
+      <Header @navigate="handleSelect" />
+    </el-header>
     <el-container class="layout-shell">
-      <el-aside id="admin-sidebar" class="layout-aside" :width="isCollapse ? '64px' : '280px'">
-        <Aside :is-collapse="isCollapse" @navigate="closeMobileNav" />
+      <el-aside id="admin-sidebar" class="layout-aside" :width="isCollapse ? '64px' : '232px'">
+        <Aside :is-collapse="isCollapse" @navigate="handleSelect" @toggle="isCollapse = !isCollapse" />
       </el-aside>
       <button v-if="!isCollapse" class="nav-backdrop" type="button" aria-label="收起导航" @click="closeMobileNav"></button>
 
-      <el-container class="layout-body">
-        <el-header class="layout-header" height="96px">
-          <Header :is-collapse="isCollapse" @toggle="isCollapse = !isCollapse" />
-        </el-header>
+      <el-container class="layout-body" direction="vertical">
+        <HeaderTabs />
         <el-main class="layout-main">
           <div class="layout-content">
             <RouterView />
@@ -41,7 +42,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { Picture } from '@element-plus/icons-vue'
 import Aside from './aside.vue'
 import Header from './header.vue'
+import HeaderTabs from './HeaderTabs.vue'
 import github from '@/assets/fronts/github.png'
+import { resetScrollPosition } from '@/router'
+import { resetListState } from '@/stores/listState'
 import { addHeaderTabs } from '@/stores/state'
 
 defineOptions({ name: 'AdminLayout' })
@@ -58,6 +62,15 @@ function syncViewport(event) {
 
 function closeMobileNav() {
   if (mobileViewport.matches) isCollapse.value = true
+}
+
+function handleSelect(path) {
+  resetScrollPosition(path)
+  resetListState(path)
+  if (path === route.fullPath) {
+    document.querySelector('.layout-main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  closeMobileNav()
 }
 
 onMounted(() => compactViewport.addEventListener('change', syncViewport))
@@ -78,6 +91,12 @@ watch(() => route.meta.activeMenu ?? route.path, (path) => {
   --admin-muted: #5d6c82;
   --admin-accent: #315fba;
   --admin-accent-soft: #ebf2ff;
+  --nav-font: 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  --nav-active: #409eff;
+  --nav-selected: #ecf5ff;
+  --nav-divider: #e7e7e7;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -86,14 +105,14 @@ watch(() => route.meta.activeMenu ?? route.path, (path) => {
 
 .layout-shell {
   position: relative;
-  height: 100%;
+  min-height: 0;
 }
 
 .layout-aside {
   height: 100%;
-  overflow-x: hidden;
+  overflow: hidden;
   background: var(--admin-surface);
-  border-right: 1px solid var(--admin-border);
+  border-right: 1px solid var(--nav-divider);
   transition: width 0.2s ease;
 }
 
@@ -102,9 +121,9 @@ watch(() => route.meta.activeMenu ?? route.path, (path) => {
 }
 
 .layout-header {
-  padding: 0 clamp(16px, 2.5vw, 32px);
+  padding: 0 24px;
   background: var(--admin-surface);
-  border-bottom: 1px solid var(--admin-border);
+  border-bottom: 1px solid var(--nav-divider);
 }
 
 .layout-main {
